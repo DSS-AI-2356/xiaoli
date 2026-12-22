@@ -110,6 +110,10 @@ tr.fl input,tr.fl .ms,tr.fl #fd{font-size:16px;max-width:none}}
 #popl input{width:17px;height:17px;flex:none;accent-color:var(--accent)}
 #popl span{flex:1}#popl i{font-style:normal;color:var(--muted);font-size:12.5px}
 .pf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:6px;padding:8px 6px 0}
+.rl{color:var(--accent);font-size:12px;font-weight:600}
+tr.rel td{background:var(--bbg)}
+tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px solid var(--accent)}
+@media(max-width:760px){tr.rel td,tr.rel.r1 td,tr.rel.r9 td{background:none;border:0}tr.row.rel{border-color:var(--accent);background:var(--bbg);margin-bottom:0;border-radius:0}tr.row.rel.r1{border-radius:12px 12px 0 0}tr.row.rel.r9{margin-bottom:10px;border-radius:0 0 12px 12px}tr.row.rel.r1.r9{border-radius:12px}}
 .nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .nav a{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
 .nav a[aria-current]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
@@ -182,7 +186,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <section id="pg-n" hidden>
     <div class="box">
       <h2>Add customer names</h2>
-      <p>Pick or type the names, then choose: same customer, keep separate, or related company (different companies that belong together, kept separate in the list). If they are the same, the first name is the one to keep.</p>
+      <p>Pick or type the names, then choose: same customer, keep separate, or related company (different companies that belong together). If they are the same, the first name is the one to keep.</p>
       <div class="nms" id="fnames"></div>
       <div class="fr">
         <button class="btn" type="button" id="fmore">+ Another name</button>
@@ -194,7 +198,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
       </div>
       <p id="fmsg" role="status" style="margin:8px 0 0"></p>
     </div>
-    <p class="sub">Choosing here does not change the customer list by itself. Choices made on this copy stay on this copy.</p>
+    <p class="sub">Related companies stand together in the customer list straight away. Same customer and Keep separate do not change the list by themselves. Choices made on this copy stay on this copy.</p>
     <div id="nlist"></div>
   </section>
   <datalist id="cl"></datalist>
@@ -345,6 +349,36 @@ function inCell(r,f,cls,ph){
   var v=val(r,f);
   return '<input class="nin '+cls+'" aria-label="'+ph+'" data-n="'+f+'" data-c="'+qa(r.c)+'" maxlength="300" placeholder="'+ph+'" title="'+qa(v)+'" value="'+qa(v)+'"'+(f==="agent"?' list="agl"':'')+(dbr?'':' readonly')+'>';
 }
+/* companies marked Related on the names page stand together in the list */
+var REL={};
+function regroup(){
+  var par={},ix={},nm={},miss={};REL={};
+  function base(t){return String(t).toLowerCase().replace(/\(.*?\)|\[.*?\]|sdn|bhd/g,"").replace(/[^a-z0-9]/g,"")}
+  D.forEach(function(r){var c=r.code||r.c;ix[(r.n+" · "+c).toLowerCase()]=r.c;ix["b|"+base(r.n)+"|"+c.toLowerCase()]=r.c;var k=r.n.trim().toLowerCase();nm[k]=nm[k]===undefined?r.c:null});
+  function top(c){while(par[c]!==c)c=par[c];return c}
+  N.forEach(function(x){
+    if(x.d.decision!=="related")return;var first=null,lost=[];
+    (x.d.names||[]).forEach(function(n){
+      n=String(n).trim();if(!n)return;
+      var i=n.lastIndexOf(" · "),c=ix[n.toLowerCase()]||(i>0?ix["b|"+base(n.slice(0,i))+"|"+n.slice(i+3).trim().toLowerCase()]:nm[n.toLowerCase()]);
+      if(!c){lost.push(i>0?n.slice(0,i):n);return}
+      if(par[c]===undefined)par[c]=c;
+      if(first===null)first=c;else par[top(c)]=top(first);
+    });
+    if(first!==null&&lost.length)miss[first]=(miss[first]||[]).concat(lost);
+  });
+  var G={},by={};D.forEach(function(r){by[r.c]=r});
+  Object.keys(par).forEach(function(c){var t=top(c);(G[t]=G[t]||{m:[],x:[]}).m.push(c)});
+  Object.keys(miss).forEach(function(c){var g=G[top(c)];g.x=g.x.concat(miss[c])});
+  Object.keys(G).forEach(function(t){var g=G[t];g.m=g.m.filter(function(c){return by[c]});if(g.m.length+g.x.length<2)return;
+    g.m.forEach(function(c){REL[c]={id:t,names:g.m.filter(function(y){return y!==c}).map(function(y){return by[y].n}).concat(g.x.map(function(y){return y+" (not in the list)"}))}})});
+}
+/* the whole group moves up to where its first company is */
+function together(rows){
+  var g={},out=[],done={};rows.forEach(function(r){var x=REL[r.c];if(x)(g[x.id]=g[x.id]||[]).push(r)});
+  rows.forEach(function(r){var x=REL[r.c];if(!x)out.push(r);else if(!done[x.id]){done[x.id]=1;out=out.concat(g[x.id])}});
+  return out;
+}
 var cap=200,lastSig="",qT=null;
 function render(){
   var q=document.getElementById("q").value.toLowerCase();
@@ -357,12 +391,14 @@ function render(){
   });
   var h="",sig=[q,Object.keys(agS).sort().join(),Object.keys(fdS).sort().join(),tx.fc,tx.fv,tx.fr].join("|")+"|"+Object.keys(filt).sort().join("");
   if(sig!==lastSig){lastSig=sig;cap=200}
+  regroup();rows=together(rows);
   $("cntn").textContent=num(rows.length)+(rows.length===1?" customer":" customers");
   $("fclear").hidden=!(q||any(agS)||any(fdS)||tx.fc||tx.fv||tx.fr||Object.keys(filt).sort().join("")!=="ABCD");
   var rest=rows.length-cap;rows=rows.slice(0,cap);
-  rows.forEach(function(r){
-    h+='<tr class="row"><td class="cg">'+gradeCell(r)+'</td>'+
-      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist)?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div></td>'+
+  rows.forEach(function(r,i){
+    var x=REL[r.c],up=x&&i&&REL[rows[i-1].c]&&REL[rows[i-1].c].id===x.id,dn=x&&i+1<rows.length&&REL[rows[i+1].c]&&REL[rows[i+1].c].id===x.id;
+    h+='<tr class="row'+(x?" rel"+(up?"":" r1")+(dn?"":" r9"):"")+'"><td class="cg">'+gradeCell(r)+'</td>'+
+      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist)?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div>'+(x?'<div class="rl">Related: '+x.names.map(esc).join(", ")+'</div>':'')+'</td>'+
       '<td class="ca" data-l="Agent">'+inCell(r,"agent","","Agent")+'</td>'+
       '<td class="cv" data-l="Version">'+inCell(r,"version","","Version")+'</td>'+
       '<td class="cr" data-l="Remark">'+inCell(r,"remark","rm","Remark")+'</td>'+
@@ -516,7 +552,7 @@ function renderNames(){
   $("nlist").innerHTML=L.map(function(x){
     var d=x.d,id=qa(x.id),dc=d.decision||"";
     return '<div class="box" data-id="'+id+'"><div class="why">'+
-      (d.done?'<span class="tag ok">Updated in the list</span>':dc?'<span class="tag">Waiting for update</span>':'<span class="tag">Please choose</span>')+esc(d.why||"")+'</div>'+
+      (d.done?'<span class="tag ok">Updated in the list</span>':dc==="related"?'<span class="tag ok">Shown together</span>':dc?'<span class="tag">Waiting for update</span>':'<span class="tag">Please choose</span>')+esc(d.why||"")+'</div>'+
       '<div class="nms">'+(d.names||[]).map(function(n,i){return '<input class="nin" list="cl" maxlength="200" data-i="'+i+'" aria-label="Customer name '+(i+1)+'" value="'+qa(n)+'"'+ro+'>'}).join("")+'</div>'+
       '<div class="fr"><button class="btn'+(dc==="same"?" on":"")+'" type="button" data-d="same" aria-pressed="'+(dc==="same")+'"'+ro+'>Same customer</button>'+
       '<button class="btn'+(dc==="separate"?" on":"")+'" type="button" data-d="separate" aria-pressed="'+(dc==="separate")+'"'+ro+'>Keep separate</button>'+
@@ -624,6 +660,7 @@ try{
     db.collection("names").onSnapshot(function(snap){
       nLoaded=true;nErr="";N=snap.docs.map(function(d){return {id:d.id,d:d.data()}});
       if(namesEditing())npend=true;else renderNames();
+      if(editing())pend=true;else render();
     },function(e){nErr="Could not load the names ("+(e&&e.code||"error")+")";renderNames()});
     db.collection("notes").onSnapshot(function(snap){
       var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});notes=m;
