@@ -145,7 +145,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
 <div class="wrap">
   <h1>小历</h1>
   <p class="sub">Yearly maintenance customers · hover over the end date (or press Details) to see past renewals<br><span id="status">Loading…</span> <span id="nstat"></span> <button class="dt" id="edbtn" hidden>Enable editing</button> <button class="dt" id="cpbtn" hidden>Change password</button></p>
-  <div id="cpbox" class="box" hidden><p>Choose a new password of at least 12 characters. The data is locked again with it, and the old password stops working for everyone.</p><form id="cpform"><input type="password" id="cp1" placeholder="New password" aria-label="New password" autocomplete="new-password"><input type="password" id="cp2" placeholder="New password again" aria-label="New password again" autocomplete="new-password"><button class="btn go" type="submit" id="cpgo">Change password</button></form><div id="cpmsg" class="gmsg" role="status"></div></div>
+  <div id="cpbox" class="box" hidden><p>Choose a new password of at least 8 characters. The data is locked again with it, and the old password stops working for everyone.</p><form id="cpform"><input type="password" id="cp1" placeholder="New password" aria-label="New password" autocomplete="new-password"><input type="password" id="cp2" placeholder="New password again" aria-label="New password again" autocomplete="new-password"><button class="btn go" type="submit" id="cpgo">Change password</button></form><div id="cpmsg" class="gmsg" role="status"></div></div>
   <div id="edbox" class="box" hidden><p>Paste a GitHub token that can write only to DSS-AI-2356/xiaoli. It is locked with the password, and editing then works for everyone who has the password.</p><form id="edform"><input type="password" id="edtok" placeholder="GitHub token (github_pat_…)" aria-label="GitHub token" autocomplete="off"><button class="btn go" type="submit">Save token</button></form><div id="edmsg" class="gmsg" role="status"></div></div>
   <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a></nav>
   <section id="pg-c">
@@ -274,7 +274,7 @@ window.addEventListener("DOMContentLoaded",function(){
   el("cpbtn").addEventListener("click",function(){el("cpbox").hidden=!el("cpbox").hidden});
   el("cpform").addEventListener("submit",function(e){
     e.preventDefault();var a=el("cp1").value,b=el("cp2").value,m=el("cpmsg"),go=el("cpgo");
-    if(a.length<12){m.textContent="Please use at least 12 characters.";return}
+    if(a.length<8){m.textContent="Please use at least 8 characters.";return}
     if(a!==b){m.textContent="The two passwords are not the same.";return}
     if(a===PW){m.textContent="This is the current password.";return}
     go.disabled=true;m.textContent="Locking the data with the new password…";
