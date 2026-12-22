@@ -182,12 +182,13 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <section id="pg-n" hidden>
     <div class="box">
       <h2>Add customer names</h2>
-      <p>Pick or type the names, then choose whether they are the same customer or must stay separate. If they are the same, the first name is the one to keep.</p>
+      <p>Pick or type the names, then choose: same customer, keep separate, or related company (different companies that belong together, kept separate in the list). If they are the same, the first name is the one to keep.</p>
       <div class="nms" id="fnames"></div>
       <div class="fr">
         <button class="btn" type="button" id="fmore">+ Another name</button>
         <button class="btn" type="button" data-fd="same">Same customer</button>
         <button class="btn" type="button" data-fd="separate">Keep separate</button>
+        <button class="btn" type="button" data-fd="related">Related company</button>
         <input class="nin" id="fremark" maxlength="300" placeholder="Remark (optional)" aria-label="Remark">
         <button class="btn go" type="button" id="fadd">Add to list</button>
       </div>
@@ -519,6 +520,7 @@ function renderNames(){
       '<div class="nms">'+(d.names||[]).map(function(n,i){return '<input class="nin" list="cl" maxlength="200" data-i="'+i+'" aria-label="Customer name '+(i+1)+'" value="'+qa(n)+'"'+ro+'>'}).join("")+'</div>'+
       '<div class="fr"><button class="btn'+(dc==="same"?" on":"")+'" type="button" data-d="same" aria-pressed="'+(dc==="same")+'"'+ro+'>Same customer</button>'+
       '<button class="btn'+(dc==="separate"?" on":"")+'" type="button" data-d="separate" aria-pressed="'+(dc==="separate")+'"'+ro+'>Keep separate</button>'+
+      '<button class="btn'+(dc==="related"?" on":"")+'" type="button" data-d="related" aria-pressed="'+(dc==="related")+'"'+ro+'>Related company</button>'+
       '<input class="nin" data-r maxlength="300" placeholder="Remark" aria-label="Remark" value="'+qa(d.remark||"")+'"'+ro+'>'+
       '<button class="btn del" type="button" data-del'+ro+'>'+(delId===x.id?"Press again to remove":"Remove")+'</button></div></div>';
   }).join("")||'<div class="box empty">No names added yet.</div>';
@@ -536,7 +538,7 @@ document.querySelectorAll("[data-fd]").forEach(function(b){b.addEventListener("c
 $("fadd").addEventListener("click",function(){
   var nm=F.names.map(function(x){return x.trim()}).filter(Boolean),m=$("fmsg"),btn=this;
   if(nm.length<2){m.textContent="Please fill in at least two names.";return}
-  if(!F.decision){m.textContent="Please choose Same customer or Keep separate.";return}
+  if(!F.decision){m.textContent="Please choose Same customer, Keep separate or Related company.";return}
   if(!dbr){m.textContent="Not connected yet. Please try again in a moment.";return}
   btn.disabled=true;m.textContent="Saving…";
   var id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
