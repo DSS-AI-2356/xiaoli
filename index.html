@@ -114,6 +114,7 @@ tr.fl input,tr.fl .ms,tr.fl #fd{font-size:16px;max-width:none}}
 tr.rel td{background:var(--bbg)}
 tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px solid var(--accent)}
 @media(max-width:760px){tr.rel td,tr.rel.r1 td,tr.rel.r9 td{background:none;border:0}tr.row.rel{border-color:var(--accent);background:var(--bbg);margin-bottom:0;border-radius:0}tr.row.rel.r1{border-radius:12px 12px 0 0}tr.row.rel.r9{margin-bottom:10px;border-radius:0 0 12px 12px}tr.row.rel.r1.r9{border-radius:12px}}
+.lg{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.lg:last-child{border:0}#nlog{max-height:420px;overflow:auto}#who{max-width:280px}
 .nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .nav a{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
 .nav a[aria-current]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
@@ -199,8 +200,10 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
       </div>
       <p id="fmsg" role="status" style="margin:8px 0 0"></p>
     </div>
-    <p class="sub">Related companies stand together in the customer list straight away. Same customer and Keep separate do not change the list by themselves. Choices made on this copy stay on this copy.</p>
+    <p class="sub">The customer list changes straight away: Same customer becomes one row, Related company stands together, Keep separate stays as it is. To undo, choose again. Every choice is kept in the record at the bottom.</p>
+    <div class="box fr"><label for="who" style="font-size:14px;font-weight:600">Your name</label><input class="nin" id="who" maxlength="40" placeholder="Needed for the record" autocomplete="off"><span id="whomsg" class="miss" role="status"></span></div>
     <div id="nlist"></div>
+    <div class="box"><h2>Record</h2><div id="nlog"></div></div>
   </section>
   <datalist id="cl"></datalist>
 </div>
@@ -362,7 +365,7 @@ function stats(){
    '<div class="stat"><b class="'+(o?"od":"")+'">'+o+'</b><span>Overdue renewals</span></div>'+
    '<div class="stat"><b>RM '+num(tot)+'</b><span>Annual maintenance value</span></div>';
 }
-function hay(r){var e=eff(r);return [r.n,r.code,r.c,ag(r),e==="N"?"no maintenance none":"grade "+e,r.items,r.fee,r.fee?num(r.fee):"",(r.per||[]).join(" "),r.due,r.due?fmt(r.due):"",od(r)?"overdue":"",r.est?"est":"",r.last,r.last?fmt(r.last):"",r.note,val(r,"version"),val(r,"remark")].join(" ").toLowerCase()}
+function hay(r){var e=eff(r);return [r.n,r.code,r.c,(r.also||[]).join(" "),ag(r),e==="N"?"no maintenance none":"grade "+e,r.items,r.fee,r.fee?num(r.fee):"",(r.per||[]).join(" "),r.due,r.due?fmt(r.due):"",od(r)?"overdue":"",r.est?"est":"",r.last,r.last?fmt(r.last):"",r.note,val(r,"version"),val(r,"remark")].join(" ").toLowerCase()}
 function gradeCell(r){
   var e=eff(r),n=notes[r.c]||{},auto=r.g==="N"?"–":esc(r.g);
   if(!dbr)return '<span class="g g'+e+'">'+(e==="N"?"–":e)+(n.grade?"*":"")+'</span>';
@@ -377,18 +380,16 @@ function inCell(r,f,cls,ph){
 /* companies marked Related on the names page stand together in the list */
 var REL={};
 function regroup(){
-  var par={},ix={},nm={},miss={};REL={};
-  function base(t){return String(t).toLowerCase().replace(/\(.*?\)|\[.*?\]|sdn|bhd/g,"").replace(/[^a-z0-9]/g,"")}
-  D.forEach(function(r){var c=r.code||r.c;ix[(r.n+" · "+c).toLowerCase()]=r.c;ix["b|"+base(r.n)+"|"+c.toLowerCase()]=r.c;var k=r.n.trim().toLowerCase();nm[k]=nm[k]===undefined?r.c:null});
+  var par={},miss={};REL={};
   function top(c){while(par[c]!==c)c=par[c];return c}
-  N.forEach(function(x){
+  live().forEach(function(x){
     if(x.d.decision!=="related")return;var first=null,lost=[];
     (x.d.names||[]).forEach(function(n){
       n=String(n).trim();if(!n)return;
-      var i=n.lastIndexOf(" · "),c=ix[n.toLowerCase()]||(i>0?ix["b|"+base(n.slice(0,i))+"|"+n.slice(i+3).trim().toLowerCase()]:nm[n.toLowerCase()]);
-      if(!c){lost.push(i>0?n.slice(0,i):n);return}
+      var c=findC(n);if(!c){lost.push(cutName(n));return}
+      if(GONE[c])c=GONE[c];
       if(par[c]===undefined)par[c]=c;
-      if(first===null)first=c;else par[top(c)]=top(first);
+      if(first===null)first=c;else if(top(c)!==top(first))par[top(c)]=top(first);
     });
     if(first!==null&&lost.length)miss[first]=(miss[first]||[]).concat(lost);
   });
@@ -411,7 +412,7 @@ function render(){
   var rows=D.filter(function(r){
     if(!gradeOk(r))return false;
     if(!agentOk(r))return false;
-    if(!dateOk(r)||!has(r.n+" "+(r.code||"")+" "+r.c,tx.fc)||!has(val(r,"version"),tx.fv)||!has(val(r,"remark"),tx.fr))return false;
+    if(!dateOk(r)||!has(r.n+" "+(r.code||"")+" "+r.c+" "+(r.also||[]).join(" "),tx.fc)||!has(val(r,"version"),tx.fv)||!has(val(r,"remark"),tx.fr))return false;
     var hh=hay(r);return q.split(/\s+/).filter(Boolean).every(function(w){return hh.indexOf(w)>-1});
   });
   var h="",sig=[q,Object.keys(agS).sort().join(),Object.keys(fdS).sort().join(),tx.fc,tx.fv,tx.fr].join("|")+"|"+Object.keys(filt).sort().join("");
@@ -423,7 +424,7 @@ function render(){
   rows.forEach(function(r,i){
     var x=REL[r.c],up=x&&i&&REL[rows[i-1].c]&&REL[rows[i-1].c].id===x.id,dn=x&&i+1<rows.length&&REL[rows[i+1].c]&&REL[rows[i+1].c].id===x.id;
     h+='<tr class="row'+(x?" rel"+(up?"":" r1")+(dn?"":" r9"):"")+'"><td class="cg">'+gradeCell(r)+'</td>'+
-      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist)?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div>'+(x?'<div class="rl">Related: '+x.names.map(esc).join(", ")+'</div>':'')+'</td>'+
+      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist)?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div>'+(r.also&&r.also.length?'<div class="rl">Same as: '+r.also.map(esc).join(", ")+'</div>':'')+(x?'<div class="rl">Related: '+x.names.map(esc).join(", ")+'</div>':'')+'</td>'+
       '<td class="ca" data-l="Agent">'+inCell(r,"agent","","Agent")+'</td>'+
       '<td class="cv" data-l="Version">'+inCell(r,"version","","Version")+'</td>'+
       '<td class="cr" data-l="Remark">'+inCell(r,"remark","rm","Remark")+'</td>'+
@@ -438,7 +439,7 @@ function render(){
 }
 /* r.ask: products whose end date is not on the invoice. The team fills it in on the page; it is kept in notes.dates */
 function calc(){
-  D=RAW.map(function(x){
+  var L=RAW.map(function(x){
     var r=Object.assign({},x),dt=(notes[r.c]&&notes[r.c].dates)||{};
     if(r.ask){
       var L=(r.sw||[]).slice();
@@ -450,9 +451,79 @@ function calc(){
       }
       r.wait=r.ask.some(function(n){return !dt[n]});
     }
-    if(r.due)r.g=r.due<todayStr?"C":"A";
     return r;
   });
+  L=applyHeld(L);D=mergeSame(L);
+  D.forEach(function(r){if(r.due)r.g=r.due<todayStr?"C":"A"});
+}
+function isoOf(t){var m=/(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})(?: \(est\.\))?$/.exec(t);return m?m[3]+"-"+p2(MO.indexOf(m[2])+1)+"-"+p2(m[1]):""}
+/* the products of one customer, each with its end date, amount and renewal rows */
+function prods(r){
+  var H=(r.hist&&r.hist.items)||[];
+  return (r.per||[]).map(function(t,i){
+    var m=/^(.+?): \d/.exec(t),n=m?m[1]:(H[i]&&H[i].n)||r.items||"Maintenance",h=H.filter(function(y){return y.n===n})[0];
+    var f=(r.fees||[]).filter(function(y){return y.n===n})[0];
+    return {n:n,due:isoOf(t),est:/est\.\)$/.test(t),v:f?f.v:0,rows:h?h.rows.filter(function(y){return !isGap(y)}):[]};
+  });
+}
+function setProds(r,P){
+  P=P.slice();if(!P.length)return r;
+  r.due=P.map(function(y){return y.due}).sort()[0];r.est=P.some(function(y){return y.est});r.items=P.map(function(y){return y.n}).join(", ");
+  r.per=P.map(function(y){return (P.length>1?y.n+": ":"")+fmt(y.due)+(y.est?" (est.)":"")});
+  r.fees=P.filter(function(y){return y.v}).map(function(y){return {n:y.n,v:y.v}});r.fee=r.fees.reduce(function(t,y){return t+Number(y.v)},0);
+  r.hist={items:P.map(function(y){
+    var seen={},R=y.rows.filter(function(z){if(seen[z])return false;seen[z]=1;return true}).sort(function(m,n){return isoOf(m)<isoOf(n)?-1:isoOf(m)>isoOf(n)?1:0}),out=[],pv=0;
+    R.forEach(function(z){var yr=+isoOf(z).slice(0,4);if(pv)for(var q=pv+1;q<yr;q++)out.push("!No renewal for "+q);if(yr)pv=yr;out.push(z)});
+    return {n:y.n,rows:out}})};
+  return r;
+}
+function addProds(P,Q){
+  Q.forEach(function(q){var o=P.filter(function(y){return y.n===q.n})[0];
+    if(!o){P.push(Object.assign({},q,{rows:q.rows.slice()}));return}
+    if(q.due>o.due){o.due=q.due;o.est=q.est;o.v=q.v||o.v}
+    o.rows=o.rows.concat(q.rows)});
+  return P;
+}
+/* find a customer from the text "Name · code" */
+function base(t){return String(t).toLowerCase().replace(/\(.*?\)|\[.*?\]|sdn|bhd/g,"").replace(/[^a-z0-9]/g,"")}
+var IX={},NMX={};
+function index(L){IX={};NMX={};L.forEach(function(r){var c=r.code||r.c;IX[(r.n+" · "+c).toLowerCase()]=r.c;IX["b|"+base(r.n)+"|"+c.toLowerCase()]=r.c;var k=r.n.trim().toLowerCase();NMX[k]=NMX[k]===undefined?r.c:null})}
+function cutName(n){var i=n.lastIndexOf(" · ");return i>0?n.slice(0,i):n}
+function findC(n){n=String(n).trim();var i=n.lastIndexOf(" · ");return IX[n.toLowerCase()]||(i>0?IX["b|"+base(n.slice(0,i))+"|"+n.slice(i+3).trim().toLowerCase()]:NMX[n.toLowerCase()])||null}
+function live(){return N.filter(function(x){return !x.d.removed}).sort(function(a,b){return a.id.localeCompare(b.id)})}
+/* invoices that wait for an answer on the names page */
+function applyHeld(L){
+  var by={},out=L.slice();N.forEach(function(x){by[x.id]=x.d});
+  L.forEach(function(r){(r.hold||[]).forEach(function(h){
+    var d=by[h.card];if(!d||d.removed)return;var t=null;
+    if(d.decision==="same")t=r;
+    else if((d.decision==="separate"||d.decision==="related")&&h.name){t={c:h.inv,n:h.name,agent:h.agent};out.push(t)}
+    else if(d.decision==="separate"||d.decision==="related"){var m=/300-[A-Z]\d+/i.exec(d.remark||"");if(m)t=out.filter(function(y){return (y.code||y.c)===m[0].toUpperCase()&&h.codes.indexOf(m[0].toUpperCase())>-1})[0]||null}
+    if(t){setProds(t,addProds(prods(t),h.prods));t.last=!t.last||h.date>t.last?h.date:t.last;t.note=((t.note||"")+" "+h.inv+" added from the choice on the names page.").trim()}
+  })});
+  return out;
+}
+var GONE={};
+/* customers marked Same become one row; the first name is kept. Nothing is deleted: choosing again undoes it */
+function mergeSame(L){
+  index(L);GONE={};var by={},par={};L.forEach(function(r){by[r.c]=r});
+  function top(c){while(par[c]!==c)c=par[c];return c}
+  live().forEach(function(x){
+    if(x.d.decision!=="same")return;var k=null,also=[];
+    (x.d.names||[]).forEach(function(n){if(!String(n).trim())return;var c=findC(n);if(!c){also.push(String(n).trim());return}
+      if(par[c]===undefined)par[c]=c;if(k===null)k=top(c);else{var t=top(c);if(t!==k)par[t]=k}});
+    if(k!==null&&also.length)by[k].alsoX=(by[k].alsoX||[]).concat(also);
+  });
+  var G={};Object.keys(par).forEach(function(c){var t=top(c);if(t!==c)(G[t]=G[t]||[]).push(c)});
+  Object.keys(par).forEach(function(c){
+    if(top(c)!==c)return;var r=by[c],m=G[c]||[],P=prods(r);
+    m.forEach(function(y){var o=by[y];P=addProds(P,prods(o));GONE[y]=c;
+      ["agent","version","remark"].forEach(function(f){if(!val(r,f)&&val(o,f))r[f]=val(o,f)});
+      if(o.last&&(!r.last||o.last>r.last))r.last=o.last;if(o.ask&&!r.ask){r.askFrom=o.c}});
+    if(m.length)setProds(r,P);
+    r.also=m.map(function(y){return by[y].n+" ("+(by[y].code||y)+")"}).concat((r.alsoX||[]).map(function(n){var i=n.lastIndexOf(" · ");return i>0?n.slice(0,i)+" ("+n.slice(i+3)+")":n}));
+  });
+  return L.filter(function(r){return !GONE[r.c]});
 }
 function askCell(r){
   if(!r.ask)return "";var dt=(notes[r.c]&&notes[r.c].dates)||{};
@@ -549,7 +620,7 @@ document.getElementById("body").addEventListener("focusout",function(){
 var N=[],nLoaded=false,nErr="",npend=false,delId=null,F={names:["",""],decision:"",remark:""};
 function $(i){return document.getElementById(i)}
 function custOpts(){
-  $("cl").innerHTML=D.map(function(r){return '<option value="'+qa(r.n+" · "+(r.code||r.c))+'">'}).join("");
+  $("cl").innerHTML=RAW.map(function(r){return '<option value="'+qa(r.n+" · "+(r.code||r.c))+'">'}).join("");
 }
 function showPage(){
   var h=location.hash,cur=h==="#names"?"n":(h==="#github"&&$("pg-g"))?"g":"c";
@@ -568,21 +639,44 @@ var pdown=false;
 /* a redraw between press and release would swallow the click */
 document.addEventListener("pointerdown",function(){pdown=true},true);
 ["pointerup","pointercancel"].forEach(function(k){document.addEventListener(k,function(){setTimeout(function(){pdown=false;if(npend&&!namesEditing()){npend=false;renderNames()}},60)},true)});
+var DN={same:"Same customer",separate:"Keep separate",related:"Related company","":"Not chosen"};
+function stateOf(d,held){
+  if(d.decision==="related")return "Shown together";if(d.decision==="separate")return "Kept separate";
+  var k=(d.names||[]).filter(function(n){return String(n).trim()&&findC(n)}).length;
+  return k>1||held?"One row in the list":"Other name is not in the list, nothing to join";
+}
+/* invoice that waits for the answer on this card */
+function heldText(id,d){
+  var h=null;RAW.forEach(function(r){(r.hold||[]).forEach(function(y){if(y.card===id)h=y})});if(!h)return "";
+  if(!d.decision)return h.inv+" is added after you choose.";
+  if(d.decision==="same"||h.name)return h.inv+" is added.";
+  var m=/300-[A-Z]\d+/i.exec(d.remark||"");
+  return m&&h.codes.indexOf(m[0].toUpperCase())>-1?h.inv+" is added to "+m[0].toUpperCase()+".":"Write in Remark which code "+h.inv+" is for: "+h.codes.join(" or ")+".";
+}
+function who(){return $("who").value.trim()}
+function needWho(){if(who()){$("whomsg").textContent="";return true}$("whomsg").textContent="Please fill in your name first.";$("who").scrollIntoView({block:"center"});$("who").focus();return false}
+function entry(from,to,x){return {t:new Date().toISOString(),by:who(),from:from,to:to,x:x||""}}
+function drawLog(){
+  var A=[];N.forEach(function(x){(x.d.log||[]).forEach(function(e){A.push([e,x.d])})});
+  A.sort(function(a,b){return String(b[0].t).localeCompare(String(a[0].t))});
+  $("nlog").innerHTML=A.map(function(y){var e=y[0];return '<div class="lg"><b>'+esc(fmtTime(e.t))+'</b> · '+esc(e.by||"No name")+'<br>'+(y[1].names||[]).map(esc).join(" + ")+'<br>'+esc(e.from)+' → '+esc(e.to)+(e.x?' · '+esc(e.x):'')+'</div>'}).join("")||'<p>No choices recorded yet.</p>';
+}
 function shortWhy(w){
   var co=["DSS","DP","DA IT"].filter(function(c){return new RegExp("[ /]"+c+"(/| invoices)").test(w)}),iv=/(D[AP]IV|INV)-\d+/.exec(w);
   var t=/^(Duplicate code|Excel uses one code)/.test(w)?"Same code":/^One name/.test(w)?"Same name, different code":/^The PDF name/.test(w)?"Name not exactly the same":w;
-  return t+(co.length?" ("+co.join(", ")+")":"")+(iv&&t!==w?" · "+iv[0]+" is waiting":"");
+  return t+(co.length?" ("+co.join(", ")+")":"");
 }
 function namesEditing(){var a=document.activeElement;return pdown||!!(a&&a.closest&&a.closest("#nlist")&&a.tagName==="INPUT")}
 function renderNames(){
-  var L=N.slice().sort(function(a,b){return String(b.d.at||"").localeCompare(String(a.d.at||""))||a.id.localeCompare(b.id)});
+  drawLog();
+  var L=N.filter(function(x){return !x.d.removed}).sort(function(a,b){return String(b.d.at||"").localeCompare(String(a.d.at||""))||a.id.localeCompare(b.id)});
   if(nErr){$("nlist").innerHTML='<div class="box empty">'+esc(nErr)+'</div>';return}
   if(!nLoaded){$("nlist").innerHTML='<div class="box empty">Loading…</div>';return}
   var ro=dbr?"":" disabled";
   $("nlist").innerHTML=L.map(function(x){
     var d=x.d,id=qa(x.id),dc=d.decision||"";
     return '<div class="box" data-id="'+id+'"><div class="why">'+
-      (d.done?'<span class="tag ok">Updated in the list</span>':dc==="related"?'<span class="tag ok">Shown together</span>':dc?'<span class="tag">Waiting for update</span>':'<span class="tag">Please choose</span>')+esc(shortWhy(d.why||""))+'</div>'+
+      (dc?'<span class="tag ok">'+esc(stateOf(d,!!heldText(x.id,d)))+'</span>':'<span class="tag">Please choose</span>')+esc(shortWhy(d.why||""))+(heldText(x.id,d)?' <b>'+esc(heldText(x.id,d))+'</b>':'')+'</div>'+
       '<div class="nms">'+(d.names||[]).map(function(n,i){return '<input class="nin" list="cl" maxlength="200" data-i="'+i+'" aria-label="Customer name '+(i+1)+'" value="'+qa(n)+'"'+ro+'>'}).join("")+'</div>'+
       '<div class="fr"><button class="btn'+(dc==="same"?" on":"")+'" type="button" data-d="same" aria-pressed="'+(dc==="same")+'"'+ro+'>Same customer</button>'+
       '<button class="btn'+(dc==="separate"?" on":"")+'" type="button" data-d="separate" aria-pressed="'+(dc==="separate")+'"'+ro+'>Keep separate</button>'+
@@ -593,7 +687,12 @@ function renderNames(){
 }
 function nSave(id,ch){
   var x=N.filter(function(y){return y.id===id})[0];if(!x||!dbr)return;
-  ch.done=false;x.d=Object.assign({},x.d,ch);
+  ch.done=false;
+  if(ch.decision!==undefined&&ch.decision!==(x.d.decision||""))ch.log=(x.d.log||[]).concat(entry(DN[x.d.decision||""],DN[ch.decision])).slice(-40);
+  else if(ch.remark!==undefined&&ch.remark!==(x.d.remark||""))ch.log=(x.d.log||[]).concat(entry("Remark: "+(x.d.remark||"–"),ch.remark||"–")).slice(-40);
+  else if(ch.names)ch.log=(x.d.log||[]).concat(entry("Names: "+(x.d.names||[]).join(" + "),ch.names.join(" + "))).slice(-40);
+  else if(ch.removed)ch.log=(x.d.log||[]).concat(entry(DN[x.d.decision||""],"Removed")).slice(-40);
+  x.d=Object.assign({},x.d,ch);
   $("nstat").textContent="· saving…";
   dbr.doc("names/"+id).update(ch).then(function(){$("nstat").textContent="· saved"}).catch(function(e){$("nstat").textContent="· could not save ("+(e&&e.code||"error")+")"});
 }
@@ -606,22 +705,25 @@ $("fadd").addEventListener("click",function(){
   if(nm.length<2){m.textContent="Please fill in at least two names.";return}
   if(!F.decision){m.textContent="Please choose Same customer, Keep separate or Related company.";return}
   if(!dbr){m.textContent="Not connected yet. Please try again in a moment.";return}
+  if(!needWho())return;
   btn.disabled=true;m.textContent="Saving…";
   var id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  dbr.doc("names/"+id).set({names:nm,decision:F.decision,remark:F.remark.trim(),why:"",done:false,at:new Date().toISOString()}).then(function(){
+  dbr.doc("names/"+id).set({names:nm,decision:F.decision,remark:F.remark.trim(),why:"",done:false,at:new Date().toISOString(),log:[entry("Added",DN[F.decision],F.remark.trim())]}).then(function(){
     F={names:["",""],decision:"",remark:""};drawForm();m.textContent="Added.";btn.disabled=false;
   }).catch(function(e){m.textContent="Could not save ("+(e&&e.code||"error")+"). Your names are still here.";btn.disabled=false});
 });
 $("nlist").addEventListener("click",function(e){
   var bx=e.target.closest("[data-id]");if(!bx)return;var id=bx.dataset.id;
+  if((e.target.dataset.d||e.target.hasAttribute("data-del"))&&!needWho())return;
   if(e.target.dataset.d){delId=null;nSave(id,{decision:e.target.dataset.d});renderNames()}
   else if(e.target.hasAttribute("data-del")){
     if(delId!==id){delId=id;renderNames();return}
-    delId=null;dbr.doc("names/"+id).delete().catch(function(er){$("nstat").textContent="· could not remove ("+(er&&er.code||"error")+")"});
+    delId=null;nSave(id,{removed:true});renderNames();
   }
 });
 $("nlist").addEventListener("change",function(e){
   var bx=e.target.closest("[data-id]");if(!bx)return;var id=bx.dataset.id,x=N.filter(function(y){return y.id===id})[0];if(!x)return;
+  if(!needWho()){renderNames();return}
   if(e.target.hasAttribute("data-r"))nSave(id,{remark:e.target.value.trim()});
   else if(e.target.dataset.i){var a=(x.d.names||[]).slice();a[+e.target.dataset.i]=e.target.value.trim();nSave(id,{names:a})}
 });
@@ -660,6 +762,8 @@ document.addEventListener("click",function(e){
   }
 });
 window.addEventListener("scroll",function(e){if(e.target===tip||tip.contains(e.target))return;hideTip()},true);
+try{$("who").value=localStorage.getItem("xl-who")||""}catch(e){}
+$("who").addEventListener("input",function(){$("whomsg").textContent="";try{localStorage.setItem("xl-who",who())}catch(e){}});
 drawForm();showPage();draw();
 /* keep a half-filled form when a new version of the page loads */
 var hot=window.claude&&window.claude.hot;
@@ -690,7 +794,7 @@ try{
     db.collection("names").onSnapshot(function(snap){
       nLoaded=true;nErr="";N=snap.docs.map(function(d){return {id:d.id,d:d.data()}});
       if(namesEditing())npend=true;else renderNames();
-      if(editing())pend=true;else render();
+      if(editing())pend=true;else{calc();stats();agentOpts();render()}
     },function(e){nErr="Could not load the names ("+(e&&e.code||"error")+")";renderNames()});
     db.collection("notes").onSnapshot(function(snap){
       var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});notes=m;
