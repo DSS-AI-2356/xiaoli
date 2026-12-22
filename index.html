@@ -135,8 +135,8 @@ tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px s
 .tag.ok{background:var(--abg);color:var(--a)}
 @media(max-width:760px){.nms .nin,.fr .nin{font-size:16px}}
 body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
-.gate{max-width:360px;margin:18vh auto 0}.gate form,#edform{display:flex;gap:8px;flex-wrap:wrap}
-.gate input,#edform input{flex:1 1 200px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:16px}
+.gate{max-width:360px;margin:18vh auto 0}.gate form,#edform,#cpform{display:flex;gap:8px;flex-wrap:wrap}
+.gate input,#edform input,#cpform input{flex:1 1 200px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:16px}
 .gmsg{margin-top:10px;color:var(--red);font-size:13px;min-height:18px}
 </style>
 </head>
@@ -144,7 +144,8 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
 <div class="wrap" id="gate"><div class="gate"><h1>小历</h1><p class="sub">Enter the password to view.</p><form id="gform"><input type="password" id="gpw" autocomplete="current-password" placeholder="Password" aria-label="Password" autofocus><button class="btn on" type="submit">Open</button></form><div id="gmsg" class="gmsg" role="status"></div></div></div>
 <div class="wrap">
   <h1>小历</h1>
-  <p class="sub">Yearly maintenance customers · hover over the end date (or press Details) to see past renewals<br><span id="status">Loading…</span> <span id="nstat"></span> <button class="dt" id="edbtn" hidden>Enable editing</button></p>
+  <p class="sub">Yearly maintenance customers · hover over the end date (or press Details) to see past renewals<br><span id="status">Loading…</span> <span id="nstat"></span> <button class="dt" id="edbtn" hidden>Enable editing</button> <button class="dt" id="cpbtn" hidden>Change password</button></p>
+  <div id="cpbox" class="box" hidden><p>Choose a new password of at least 12 characters. The data is locked again with it, and the old password stops working for everyone.</p><form id="cpform"><input type="password" id="cp1" placeholder="New password" aria-label="New password" autocomplete="new-password"><input type="password" id="cp2" placeholder="New password again" aria-label="New password again" autocomplete="new-password"><button class="btn go" type="submit" id="cpgo">Change password</button></form><div id="cpmsg" class="gmsg" role="status"></div></div>
   <div id="edbox" class="box" hidden><p>Paste a GitHub token that can write only to DSS-AI-2356/xiaoli. It is locked with the password, and editing then works for everyone who has the password.</p><form id="edform"><input type="password" id="edtok" placeholder="GitHub token (github_pat_…)" aria-label="GitHub token" autocomplete="off"><button class="btn go" type="submit">Save token</button></form><div id="edmsg" class="gmsg" role="status"></div></div>
   <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a></nav>
   <section id="pg-c">
@@ -238,7 +239,20 @@ var db={collection:function(k){return {onSnapshot:function(f){(subs[k]=subs[k]||
     delete:function(){return change(k,id,null,function(){return null})}}}};
 window.claude={use:function(){return done.then(function(){return db})}};
 function overlay(o){["notes","names"].forEach(function(k){Object.keys(o[k]||{}).forEach(function(i){if(o[k][i]===null)delete S[k][i];else S[k][i]=o[k][i]});fire(k)})}
-function canEdit(on){window.__setWrite(on);el("edbtn").hidden=false;el("edbtn").textContent=on?"Change token":"Enable editing";if(on)el("edbox").hidden=true}
+function canEdit(on){window.__setWrite(on);el("edbtn").hidden=false;el("edbtn").textContent=on?"Change token":"Enable editing";if(on)el("edbox").hidden=true;el("cpbtn").hidden=!on}
+/* one commit for all files, so there is never a mix of old and new password */
+function api(m,p,b){return fetch("https://api.github.com/repos/"+REPO+"/git/"+p,{method:m,cache:"no-store",headers:{Authorization:"Bearer "+GH,Accept:"application/vnd.github+json"},body:b?JSON.stringify(b):undefined}).then(function(r){if(!r.ok)throw {code:"github "+r.status};return r.json()})}
+function changePw(np){
+  var head,files={};
+  return api("GET","ref/heads/main?t="+Date.now()).then(function(x){head=x.object.sha;return Promise.all([get("data.enc.json"),get("notes.enc.json")])}).then(function(f){
+    return Promise.all([open_(PW,f[0].json),f[1].json?open_(PW,f[1].json):{}]);
+  }).then(function(o){return Promise.all([lock(np,o[0]),lock(np,o[1]),lock(np,{t:GH}),lock(np,{})])}).then(function(e){
+    files={"data.enc.json":e[0],"notes.enc.json":e[1],"key.enc.json":e[2],"check.enc.json":e[3]};
+    return api("GET","commits/"+head);
+  }).then(function(c){return api("POST","trees",{base_tree:c.tree.sha,tree:Object.keys(files).map(function(n){return {path:n,mode:"100644",type:"blob",content:JSON.stringify(files[n])}})})})
+  .then(function(t){return api("POST","commits",{message:"Change password",tree:t.sha,parents:[head]})})
+  .then(function(c){return api("PATCH","refs/heads/main",{sha:c.sha,force:false})});
+}
 function unlock(pw,quiet){
   el("gmsg").textContent=quiet?"":"Checking…";
   return file("data.enc.json").then(function(B){if(!B)throw {code:"load"};return open_(pw,B)}).then(function(P){
@@ -256,6 +270,17 @@ window.addEventListener("DOMContentLoaded",function(){
     fetch("https://api.github.com/repos/"+REPO,{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.permissions||!j.permissions.push)throw {msg:"This token cannot write to "+REPO+"."};return get("key.enc.json")})
     .then(function(f){return lock(PW,{t:t}).then(function(x){return put("key.enc.json",x,f.sha,"Enable editing")})}).then(function(){el("edtok").value="";m.textContent="";canEdit(true);el("nstat").textContent="· editing is on for everyone with the password (others may need to wait a few minutes and refresh)"})
     .catch(function(x){GH=old;m.textContent=(x&&x.msg)||"Could not save the token ("+((x&&x.code)||"error")+")."});
+  });
+  el("cpbtn").addEventListener("click",function(){el("cpbox").hidden=!el("cpbox").hidden});
+  el("cpform").addEventListener("submit",function(e){
+    e.preventDefault();var a=el("cp1").value,b=el("cp2").value,m=el("cpmsg"),go=el("cpgo");
+    if(a.length<12){m.textContent="Please use at least 12 characters.";return}
+    if(a!==b){m.textContent="The two passwords are not the same.";return}
+    if(a===PW){m.textContent="This is the current password.";return}
+    go.disabled=true;m.textContent="Locking the data with the new password…";
+    var p=chain.then(function(){return changePw(a)});chain=p.catch(function(){});
+    p.then(function(){PW=a;try{sessionStorage.removeItem("xlpw")}catch(x){}el("cp1").value=el("cp2").value="";m.textContent="Password changed. Wait about 2 minutes, then open the site with the new password."})
+    .catch(function(x){m.textContent="The password was not changed ("+((x&&(x.code||x.name))||"error")+"). The old one still works."}).then(function(){go.disabled=false});
   });
   try{var p=sessionStorage.getItem("xlpw");if(p)unlock(p,true)}catch(e){}
 });
@@ -543,6 +568,11 @@ var pdown=false;
 /* a redraw between press and release would swallow the click */
 document.addEventListener("pointerdown",function(){pdown=true},true);
 ["pointerup","pointercancel"].forEach(function(k){document.addEventListener(k,function(){setTimeout(function(){pdown=false;if(npend&&!namesEditing()){npend=false;renderNames()}},60)},true)});
+function shortWhy(w){
+  var co=["DSS","DP","DA IT"].filter(function(c){return new RegExp("[ /]"+c+"(/| invoices)").test(w)}),iv=/(D[AP]IV|INV)-\d+/.exec(w);
+  var t=/^(Duplicate code|Excel uses one code)/.test(w)?"Same code":/^One name/.test(w)?"Same name, different code":/^The PDF name/.test(w)?"Name not exactly the same":w;
+  return t+(co.length?" ("+co.join(", ")+")":"")+(iv&&t!==w?" · "+iv[0]+" is waiting":"");
+}
 function namesEditing(){var a=document.activeElement;return pdown||!!(a&&a.closest&&a.closest("#nlist")&&a.tagName==="INPUT")}
 function renderNames(){
   var L=N.slice().sort(function(a,b){return String(b.d.at||"").localeCompare(String(a.d.at||""))||a.id.localeCompare(b.id)});
@@ -552,7 +582,7 @@ function renderNames(){
   $("nlist").innerHTML=L.map(function(x){
     var d=x.d,id=qa(x.id),dc=d.decision||"";
     return '<div class="box" data-id="'+id+'"><div class="why">'+
-      (d.done?'<span class="tag ok">Updated in the list</span>':dc==="related"?'<span class="tag ok">Shown together</span>':dc?'<span class="tag">Waiting for update</span>':'<span class="tag">Please choose</span>')+esc(d.why||"")+'</div>'+
+      (d.done?'<span class="tag ok">Updated in the list</span>':dc==="related"?'<span class="tag ok">Shown together</span>':dc?'<span class="tag">Waiting for update</span>':'<span class="tag">Please choose</span>')+esc(shortWhy(d.why||""))+'</div>'+
       '<div class="nms">'+(d.names||[]).map(function(n,i){return '<input class="nin" list="cl" maxlength="200" data-i="'+i+'" aria-label="Customer name '+(i+1)+'" value="'+qa(n)+'"'+ro+'>'}).join("")+'</div>'+
       '<div class="fr"><button class="btn'+(dc==="same"?" on":"")+'" type="button" data-d="same" aria-pressed="'+(dc==="same")+'"'+ro+'>Same customer</button>'+
       '<button class="btn'+(dc==="separate"?" on":"")+'" type="button" data-d="separate" aria-pressed="'+(dc==="separate")+'"'+ro+'>Keep separate</button>'+
