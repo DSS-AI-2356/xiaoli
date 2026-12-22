@@ -29,7 +29,6 @@ input[type=search]{flex:1 1 220px;padding:10px 12px;border:1px solid var(--line)
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .asel{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;max-width:240px}
 .asel.on{border-color:var(--accent);color:var(--accent);font-weight:600}
-.asel option{background:var(--bg);color:var(--text)}
 .tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 table{width:100%;border-collapse:collapse;min-width:0}
 th,td{padding:7px 6px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
@@ -93,15 +92,24 @@ tr.mr,tr.mr td{display:block}
 .more{margin-top:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer}
 .more:hover{background:var(--accent);color:#fff}
 tr.fl th{background:transparent;text-transform:none;letter-spacing:0;padding:6px}
-tr.fl input,tr.fl select{width:100%;padding:6px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:400}
-tr.fl select option{background:var(--bg);color:var(--text)}
+tr.fl input,tr.fl .ms{width:100%;padding:6px 7px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:400}
 tr.fl .on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-tr.fl select#fd{max-width:220px}
+tr.fl #fd{max-width:220px}
 @media(max-width:760px){thead{display:block}thead tr:first-child{display:none}
 tr.fl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 tr.fl th{display:block;width:auto!important;padding:0;border:0}
 tr.fl th::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted);font-weight:400}
-tr.fl input,tr.fl select,tr.fl select#fd{font-size:16px;max-width:none}}
+tr.fl input,tr.fl .ms,tr.fl #fd{font-size:16px;max-width:none}}
+.ms{text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;padding-right:20px!important}
+.ms::after{content:"";position:absolute;right:8px;top:50%;margin-top:-2px;border:4px solid transparent;border-top-color:currentColor}
+#pop{position:absolute;z-index:60;width:240px;max-width:calc(100vw - 16px);background:var(--bg);color:var(--text);border:1px solid var(--accent);border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(10,40,80,.25);font-size:14px}
+#popq{width:100%;padding:7px 8px;margin-bottom:6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
+#popl{max-height:300px;overflow:auto}
+#popl label{display:flex;gap:8px;align-items:center;padding:7px 6px;border-radius:6px;cursor:pointer}
+#popl label:hover{background:var(--bbg)}
+#popl input{width:17px;height:17px;flex:none;accent-color:var(--accent)}
+#popl span{flex:1}#popl i{font-style:normal;color:var(--muted);font-size:12.5px}
+.pf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:6px;padding:8px 6px 0}
 .nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .nav a{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
 .nav a[aria-current]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
@@ -145,19 +153,19 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
     <button class="chip on" data-f="C">C</button>
     <button class="chip on" data-f="D">D</button>
     <button class="chip" data-f="N">No maintenance</button>
-    <select class="asel" id="agf" aria-label="Filter by agent"><option value="">All agents</option></select>
+    <button type="button" class="asel ms" id="agf" data-ms="a" aria-haspopup="true" aria-expanded="false">All agents</button>
   </div>
   <datalist id="agl"></datalist>
   <p class="sub" id="cnt" role="status" style="margin:0 0 8px"><span id="cntn"></span> <button class="dt" type="button" id="fclear" hidden>Clear filters</button></p>
   <div class="tbl"><table>
     <thead><tr><th>Grade</th><th>Customer</th><th>Agent</th><th>Version</th><th>Remark</th><th>Maintenance end date</th></tr>
     <tr class="fl">
-      <th data-l="Grade"><select id="fg" aria-label="Filter grade"><option value="def">A–D</option><option value="all">All</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="N">No maintenance</option><option value="mix" hidden>…</option></select></th>
+      <th data-l="Grade"><button type="button" class="ms" id="fg" data-ms="g" aria-haspopup="true" aria-expanded="false"></button></th>
       <th data-l="Customer"><input id="fc" type="text" placeholder="Name or code" aria-label="Filter customer" autocomplete="off"></th>
-      <th data-l="Agent"><select id="fa" aria-label="Filter agent"></select></th>
+      <th data-l="Agent"><button type="button" class="ms" id="fa" data-ms="a" aria-haspopup="true" aria-expanded="false"></button></th>
       <th data-l="Version"><input id="fv" type="text" placeholder="Filter" aria-label="Filter version" autocomplete="off"></th>
       <th data-l="Remark"><input id="fr" type="text" placeholder="Filter" aria-label="Filter remark" autocomplete="off"></th>
-      <th data-l="Maintenance end date"><select id="fd" aria-label="Filter end date"></select></th>
+      <th data-l="Maintenance end date"><button type="button" class="ms" id="fd" data-ms="d" aria-haspopup="true" aria-expanded="false"></button></th>
     </tr></thead>
     <tbody id="body"></tbody>
   </table></div>
@@ -191,6 +199,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <datalist id="cl"></datalist>
 </div>
 <div id="tip"></div>
+<div id="pop" role="dialog" aria-label="Choose one or more" hidden><input type="text" id="popq" placeholder="Find" aria-label="Find in list" autocomplete="off"><div id="popl"></div><div class="pf"><button type="button" class="dt" id="popc">Clear</button><button type="button" class="btn go" id="popx">Done</button></div></div>
 <script>
 /* This copy runs without Claude. data.enc.json holds the customer list, notes.enc.json what people change here.
    Both are locked with the site password (PBKDF2 + AES-GCM, gzip). key.enc.json holds the write token, locked the same way. */
@@ -263,7 +272,7 @@ function feeHtml(r){if(r.g==="N")return"";var f=r.fees;
  f.forEach(function(x){t+=Number(x.v)||0;h+='<div>'+esc(x.n)+': '+num(x.v)+'</div>'});
  if(f.length>1)h+='<div><b>Total: '+num(t)+'</b></div>';
  return h+'</div>'}
-var filt={A:1,B:1,C:1,D:1},agf="",NONE="\u0000",open=null,notes={},dbr=null,pend=false;
+var filt={A:1,B:1,C:1,D:1},agS={},fdS={},open=null,notes={},dbr=null,pend=false;
 function eff(r){var n=notes[r.c],g=n&&n.grade?(n.grade==="-"?"N":n.grade):r.g;return /^[ABCD]$/.test(g)?g:"N"}
 /* What the team typed in the page wins over what came from the opening Excel */
 function val(r,f){var n=notes[r.c];return String(n&&n[f]!==undefined?n[f]:(r[f]||"")).trim()}
@@ -272,40 +281,44 @@ function ag(r){return val(r,"agent")}
 var ALIAS={sha:"Sharon",sharon:"Sharon"};
 function people(r){var seen={};return ag(r).replace(/^(com|ser)-/i,"").split("/").map(function(x){x=x.trim();return ALIAS[x.toLowerCase()]||x}).filter(function(x){var k=x.toLowerCase();if(!x||x==="-"||seen[k])return false;seen[k]=1;return true})}
 function gradeOk(r){return (r.wait&&filt.A&&filt.B&&filt.C&&filt.D)||!Object.keys(filt).length||!!filt[eff(r)]}
+var optA=[],optD=[];
+function any(o){return Object.keys(o).length>0}
+function agentOk(r){if(!any(agS))return true;var P=people(r);return P.length?P.some(function(x){return !!agS[x.toLowerCase()]}):!!agS["(none)"]}
 function agentOpts(){
-  var m={},full={},none=0,s=document.getElementById("agf");
+  var m={},full={},none=0;
   D.forEach(function(r){var P=people(r),ok=gradeOk(r)?1:0;if(!P.length)none+=ok;if(ag(r))full[ag(r)]=1;
     P.forEach(function(a){var k=a.toLowerCase();if(!m[k])m[k]={a:a,n:0};m[k].n+=ok})});
-  if(agf&&agf!==NONE&&!m[agf])agf="";
-  s.textContent="";
-  function add(v,l){var o=document.createElement("option");o.value=v;o.textContent=l;s.appendChild(o)}
-  add("","All agents");
-  Object.keys(m).sort().forEach(function(k){add(k,m[k].a+" ("+m[k].n+")")});
-  add("(none)","No agent ("+none+")");
-  s.value=agf===NONE?"(none)":agf;s.classList.toggle("on",!!agf);
-  $("fa").innerHTML=s.innerHTML;$("fa").value=s.value;$("fa").classList.toggle("on",!!agf);dateOpts();
-  document.getElementById("agl").innerHTML=Object.keys(full).sort().map(function(x){return '<option value="'+qa(x)+'">'}).join("");
+  Object.keys(agS).forEach(function(k){if(k!=="(none)"&&!m[k])delete agS[k]});
+  optA=Object.keys(m).sort().map(function(k){return {k:k,l:m[k].a,n:m[k].n}});optA.push({k:"(none)",l:"No agent",n:none});
+  $("agl").innerHTML=Object.keys(full).sort().map(function(x){return '<option value="'+qa(x)+'">'}).join("");
+  dateOpts();labels();
 }
-var fdv="";
+/* text on the filter buttons */
+function lab(opts,st,all){var L=opts.filter(function(o){return st[o.k]}).map(function(o){return o.l});return !L.length?all:L.length<3?L.join(", "):L[0]+" +"+(L.length-1)}
+function labels(){
+  var k=Object.keys(filt).sort().join("");
+  $("fg").textContent=k==="ABCD"?"A–D":!k?"All":k.split("").map(function(x){return x==="N"?"None":x}).join(",");
+  $("fa").textContent=$("agf").textContent=lab(optA,agS,"All agents");$("fd").textContent=lab(optD,fdS,"All dates");
+  [["fg",k!=="ABCD"],["fa",any(agS)],["agf",any(agS)],["fd",any(fdS)]].forEach(function(x){$(x[0]).classList.toggle("on",x[1])});
+  [["fg","Filter grade"],["fa","Filter agent"],["agf","Filter by agent"],["fd","Filter end date"]].forEach(function(x){$(x[0]).setAttribute("aria-label",x[1]+": "+$(x[0]).textContent);$(x[0]).title=$(x[0]).textContent});
+}
 function mon(ym){return MO[+ym.slice(5,7)-1]+" "+ym.slice(0,4)}
 /* the date filter looks at every product's end date, not only the earliest one */
 function dateOk(r){
-  if(!fdv)return true;if(fdv==="od")return !!od(r);if(fdv==="none")return !(r.per&&r.per.length);
-  var m=mon(fdv);return (r.per||[]).some(function(x){return x.replace(/ \(est\.\)$/,"").slice(-m.length)===m});
+  if(!any(fdS))return true;var P=r.per||[];
+  if(fdS.od&&od(r))return true;if(fdS.none&&!P.length)return true;
+  return Object.keys(fdS).some(function(k){if(k==="od"||k==="none")return false;var m=mon(k);return P.some(function(x){return x.replace(/ \(est\.\)$/,"").slice(-m.length)===m})});
 }
 function dateOpts(){
   var c={},no=0,ov=0,now=todayStr.slice(0,7);
   D.forEach(function(r){if(!gradeOk(r))return;if(od(r))ov++;if(!(r.per&&r.per.length)){no++;return}
     var seen={};r.per.forEach(function(x){var m=/([A-Z][a-z]{2}) (\d{4})(?: \(est\.\))?$/.exec(x);if(!m)return;var k=m[2]+"-"+p2(MO.indexOf(m[1])+1);if(k>=now&&!seen[k]){seen[k]=1;c[k]=(c[k]||0)+1}})});
-  if(fdv&&fdv!=="od"&&fdv!=="none"&&!c[fdv])c[fdv]=0;
-  var h='<option value="">All dates</option><option value="od">Overdue ('+ov+')</option>';
-  Object.keys(c).sort().forEach(function(k){h+='<option value="'+k+'">'+mon(k)+' ('+c[k]+')</option>'});
-  $("fd").innerHTML=h+'<option value="none">No date ('+no+')</option>';$("fd").value=fdv;$("fd").classList.toggle("on",!!fdv);
+  Object.keys(fdS).forEach(function(k){if(k!=="od"&&k!=="none"&&!c[k])c[k]=0});
+  optD=[{k:"od",l:"Overdue",n:ov}].concat(Object.keys(c).sort().map(function(k){return {k:k,l:mon(k),n:c[k]}}),[{k:"none",l:"No date",n:no}]);
 }
 function chipsOn(){
   var k=Object.keys(filt).sort().join("");
   document.querySelectorAll(".chip").forEach(function(x){var f=x.dataset.f;x.classList.toggle("on",f==="all"?!k:!!filt[f])});
-  $("fg").value=k==="ABCD"?"def":!k?"all":k.length===1?k:"mix";$("fg").classList.toggle("on",k!=="ABCD");
 }
 function has(v,q){v=String(v||"").toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(function(w){return v.indexOf(w)>-1})}
 function stats(){
@@ -337,14 +350,14 @@ function render(){
   var tx={};["fc","fv","fr"].forEach(function(i){tx[i]=$(i).value;$(i).classList.toggle("on",!!tx[i].trim())});
   var rows=D.filter(function(r){
     if(!gradeOk(r))return false;
-    if(agf){var P=people(r);if(agf===NONE?P.length:!P.some(function(x){return x.toLowerCase()===agf}))return false}
+    if(!agentOk(r))return false;
     if(!dateOk(r)||!has(r.n+" "+(r.code||"")+" "+r.c,tx.fc)||!has(val(r,"version"),tx.fv)||!has(val(r,"remark"),tx.fr))return false;
     var hh=hay(r);return q.split(/\s+/).filter(Boolean).every(function(w){return hh.indexOf(w)>-1});
   });
-  var h="",sig=[q,agf,fdv,tx.fc,tx.fv,tx.fr].join("|")+"|"+Object.keys(filt).sort().join("");
+  var h="",sig=[q,Object.keys(agS).sort().join(),Object.keys(fdS).sort().join(),tx.fc,tx.fv,tx.fr].join("|")+"|"+Object.keys(filt).sort().join("");
   if(sig!==lastSig){lastSig=sig;cap=200}
   $("cntn").textContent=num(rows.length)+(rows.length===1?" customer":" customers");
-  $("fclear").hidden=!(q||agf||fdv||tx.fc||tx.fv||tx.fr||Object.keys(filt).sort().join("")!=="ABCD");
+  $("fclear").hidden=!(q||any(agS)||any(fdS)||tx.fc||tx.fv||tx.fr||Object.keys(filt).sort().join("")!=="ABCD");
   var rest=rows.length-cap;rows=rows.slice(0,cap);
   rows.forEach(function(r){
     h+='<tr class="row"><td class="cg">'+gradeCell(r)+'</td>'+
@@ -408,24 +421,41 @@ function tipHtml(r){
 }
 function setStatus(x){document.getElementById("status").textContent=x}
 document.getElementById("q").addEventListener("input",function(){clearTimeout(qT);qT=setTimeout(render,150)});
-document.getElementById("agf").addEventListener("change",function(){
-  agf=this.value==="(none)"?NONE:this.value;agentOpts();render();
-});
 document.querySelectorAll(".chip").forEach(function(b){b.addEventListener("click",function(){
   var f=b.dataset.f;
   if(f==="all"){filt={}}else{if(filt[f])delete filt[f];else filt[f]=1}
   chipsOn();agentOpts();render();
 })});
 ["fc","fv","fr"].forEach(function(i){$(i).addEventListener("input",function(){clearTimeout(qT);qT=setTimeout(render,150)})});
-$("fg").addEventListener("change",function(){
-  var v=this.value;if(v==="mix")return;
-  filt=v==="def"?{A:1,B:1,C:1,D:1}:{};if(v!=="def"&&v!=="all")filt[v]=1;
+/* ---- tick-list used by Grade, Agent and End date */
+var pk=null,pbtn=null;
+function popState(){return pk==="g"?filt:pk==="a"?agS:fdS}
+function popList(){
+  var st=popState(),q=$("popq").value.trim().toLowerCase(),L;
+  if(pk==="g"){var n={};D.forEach(function(r){var e=eff(r);n[e]=(n[e]||0)+1});L=["A","B","C","D","N"].map(function(k){return {k:k,l:k==="N"?"No maintenance":k,n:n[k]||0}})}
+  else L=pk==="a"?optA:optD;
+  $("popl").innerHTML=L.filter(function(o){return !q||o.l.toLowerCase().indexOf(q)>-1}).map(function(o){return '<label><input type="checkbox" value="'+qa(o.k)+'"'+(st[o.k]?" checked":"")+'><span>'+esc(o.l)+'</span><i>'+num(o.n)+'</i></label>'}).join("")||'<div class="empty">Nothing found</div>';
+}
+function popOpen(b){
+  if(pbtn===b){popClose();return}
+  popClose();pk=b.dataset.ms;pbtn=b;b.setAttribute("aria-expanded","true");
+  $("popq").value="";$("popq").hidden=pk!=="a";$("popc").textContent=pk==="g"?"Back to A–D":"Clear";popList();
+  var P=$("pop"),R=b.getBoundingClientRect();P.hidden=false;$("popl").scrollTop=0;
+  P.style.left=Math.max(8,Math.min(R.left,document.documentElement.clientWidth-P.offsetWidth-8))+window.scrollX+"px";P.style.top=R.bottom+window.scrollY+4+"px";
+}
+function popClose(){if(pbtn)pbtn.setAttribute("aria-expanded","false");pk=pbtn=null;$("pop").hidden=true}
+document.querySelectorAll(".ms").forEach(function(b){b.addEventListener("click",function(){popOpen(b)})});
+$("popq").addEventListener("input",popList);
+$("popl").addEventListener("change",function(e){
+  var st=popState(),k=e.target.value;if(e.target.checked)st[k]=1;else delete st[k];
   chipsOn();agentOpts();render();
 });
-$("fa").addEventListener("change",function(){agf=this.value==="(none)"?NONE:this.value;agentOpts();render()});
-$("fd").addEventListener("change",function(){fdv=this.value;this.classList.toggle("on",!!fdv);render()});
+$("popc").addEventListener("click",function(){if(pk==="g")filt={A:1,B:1,C:1,D:1};else if(pk==="a")agS={};else fdS={};chipsOn();agentOpts();popList();render()});
+$("popx").addEventListener("click",popClose);
+document.addEventListener("pointerdown",function(e){if(pk&&!e.target.closest("#pop")&&!e.target.closest(".ms"))popClose()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&pk){var b=pbtn;popClose();b.focus()}});
 $("fclear").addEventListener("click",function(){
-  filt={A:1,B:1,C:1,D:1};agf="";fdv="";["q","fc","fv","fr"].forEach(function(i){$(i).value=""});chipsOn();agentOpts();render();
+  filt={A:1,B:1,C:1,D:1};agS={};fdS={};["q","fc","fv","fr"].forEach(function(i){$(i).value=""});chipsOn();agentOpts();render();
 });
 document.getElementById("body").addEventListener("click",function(e){
   if(e.target.id==="morerows"){cap+=300;render();return}
@@ -465,7 +495,7 @@ function showPage(){
     var pg=$("pg-"+k),nv=$("nav-"+k);if(!pg)return;
     pg.hidden=k!==cur;if(k===cur)nv.setAttribute("aria-current","page");else nv.removeAttribute("aria-current");
   });
-  hideTip();
+  hideTip();popClose();
 }
 function drawForm(){
   $("fnames").innerHTML=F.names.map(function(v,i){return '<input class="nin" list="cl" maxlength="200" data-fn="'+i+'" aria-label="Customer name '+(i+1)+'" placeholder="Customer name '+(i+1)+'" value="'+qa(v)+'">'}).join("");
