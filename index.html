@@ -761,7 +761,7 @@ $("nlist").addEventListener("change",function(e){
 $("nlist").addEventListener("focusout",function(){setTimeout(function(){if(npend&&!namesEditing()){npend=false;renderNames()}},150)});
 /* ---- Follow up: "fbase/<month>" holds what came from the follow-up Excel, "follow/<month>_<customer>" what is typed here */
 var FB={},FE={},fuM=todayStr.slice(0,7),fuS="Pending",fuCap=60,fuPend=false,fuOk=false,fuGot={},fuT=null,fuR=[],fuErr="",FS0=todayStr.slice(0,7)<"2026-12"?todayStr.slice(0,7):"2026-12";
-function fuEdit(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#fub")&&a.tagName==="INPUT")}
+function fuEdit(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#fub")&&/INPUT|SELECT/.test(a.tagName))}
 function fuAdd(ym,k){var i=+ym.slice(0,4)*12+(+ym.slice(5))-1+k;return Math.floor(i/12)+"-"+p2(i%12+1)}
 /* one row for each customer of one month */
 function fuRows(ym){
@@ -785,13 +785,19 @@ function fuMonths(){
   var a=Object.keys(FB).concat([fuAdd(todayStr.slice(0,7),6)]).sort(),L=[],m=a[0]<FS0?a[0]:FS0,z=a[a.length-1];
   while(m<=z){L.push(m);m=fuAdd(m,1)}return L;
 }
+var FUR=["Quotation send","Done payment","Already sign yearly"];
+/* a remark that is not one of the choices stays on its card as an extra choice */
+function fuRemark(v){
+  var L=!v||FUR.indexOf(v)>-1?FUR:[v].concat(FUR);
+  return '<select class="nin" data-k="remark"'+(dbr?"":" disabled")+'><option value="">–</option>'+L.map(function(o){return '<option value="'+qa(o)+'"'+(o===v?" selected":"")+'>'+esc(o)+'</option>'}).join("")+'<option value="__other">Other (type it)…</option></select>';
+}
 function fuCard(x){
   var id=qa(x.id),ro=dbr?"":" readonly";
   return '<div class="fcd" data-id="'+id+'"><h3>'+esc(x.n)+'</h3><p>'+x.L.map(function(y){return esc(y.n)+(y.due?(y.due.slice(0,7)>x.ym?' · now to '+fmt(y.due):' · ends '+fmt(y.due)):' · '+mon(x.ym))+(y.v?' · RM '+num(y.v):'')}).join("<br>")+'</p>'+
     '<p>'+(x.ag?'Agent: '+esc(x.ag):'')+(x.d&&x.d<=todayStr&&x.s==="Pending"?' <span class="od">Follow up now</span>':'')+'</p>'+
     (x.auto?'<p><span class="tag ok">Renewed in the customer list</span></p>':x.behind?'<p><span class="tag">End date not updated yet</span></p>':'')+
     '<div class="fst" role="group" aria-label="Status">'+["Pending","Success","Reject","NIL"].map(function(s){return '<button type="button" class="'+s+'" data-s="'+s+'"'+(dbr?"":" disabled")+' aria-pressed="'+(x.s===s)+'">'+s+'</button>'}).join("")+'</div>'+
-    '<label>Remark<input class="nin" list="ful" maxlength="300" data-k="remark"'+ro+' value="'+qa(x.r)+'"></label><div class="f2">'+
+    '<label>Remark'+fuRemark(x.r)+'</label><div class="f2">'+
     '<label>Quotation no.<input class="nin" maxlength="60" data-k="qno"'+ro+' value="'+qa(x.q)+'"></label>'+
     '<label>Next follow up<input class="nin" type="date" min="2020-01-01" data-k="next"'+ro+' value="'+qa(x.d)+'"></label></div>'+
     '<label>Staff<input class="nin" maxlength="60" data-k="staff"'+ro+' value="'+qa(x.w)+'"></label></div>';
@@ -829,7 +835,9 @@ $("fub").addEventListener("click",function(e){
   var b=e.target.closest("[data-s]");if(!b)return;var bx=b.closest("[data-id]");
   if(fuSave(bx.dataset.id,{status:b.dataset.s})){bx.querySelectorAll("[data-s]").forEach(function(y){y.setAttribute("aria-pressed",y===b)});clearTimeout(fuT);fuT=setTimeout(renderF,900)}
 });
-$("fub").addEventListener("change",function(e){var k=e.target.dataset.k,ch={};if(!k)return;ch[k]=e.target.value.trim();fuSave(e.target.closest("[data-id]").dataset.id,ch)});
+$("fub").addEventListener("change",function(e){var k=e.target.dataset.k,ch={};if(!k)return;
+  if(e.target.value==="__other"&&e.target.tagName==="SELECT"){var ip=document.createElement("input");ip.className="nin";ip.maxLength=300;ip.dataset.k=k;ip.placeholder="Type the remark";e.target.replaceWith(ip);ip.focus();return}
+  ch[k]=e.target.value.trim();fuSave(e.target.closest("[data-id]").dataset.id,ch)});
 $("fub").addEventListener("focusout",function(){setTimeout(function(){if(fuPend&&!fuEdit()&&!pdown){fuPend=false;renderF()}},300)});
 /* a redraw between press and release would swallow the click */
 ["pointerup","pointercancel"].forEach(function(k){document.addEventListener(k,function(){setTimeout(function(){if(fuPend&&!fuEdit()&&!pdown){fuPend=false;renderF()}},120)},true)});
