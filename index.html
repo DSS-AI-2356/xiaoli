@@ -226,8 +226,8 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
     <div class="box"><h2>Record</h2><div id="nlog"></div></div>
   </section>
   <section id="pg-f" hidden>
-    <p class="sub">Quotation follow up, by the month the maintenance ends. Customers come from the list by themselves, and turn to Success when the end date is renewed.</p>
-    <div class="fm"><button class="btn" type="button" id="fup" aria-label="Previous month">‹</button><select id="fum" aria-label="Month the maintenance ends"></select><button class="btn" type="button" id="fun" aria-label="Next month">›</button></div>
+    <p class="sub">Quotation follow up, by the month the quotation is requested: one month before the maintenance ends. Customers come from the list by themselves, and turn to Success when the end date is renewed.</p>
+    <div class="fm"><button class="btn" type="button" id="fup" aria-label="Previous month">‹</button><select id="fum" aria-label="Quotation month"></select><button class="btn" type="button" id="fun" aria-label="Next month">›</button></div>
     <div class="fs" id="fus"></div>
     <div class="tools"><input type="search" id="fuq" placeholder="Search name, agent, remark…" aria-label="Search follow up"></div>
     <p class="sub" id="fuc" role="status" style="margin:0 0 8px"></p>
@@ -760,7 +760,7 @@ $("nlist").addEventListener("change",function(e){
 });
 $("nlist").addEventListener("focusout",function(){setTimeout(function(){if(npend&&!namesEditing()){npend=false;renderNames()}},150)});
 /* ---- Follow up: "fbase/<month>" holds what came from the follow-up Excel, "follow/<month>_<customer>" what is typed here */
-var FB={},FE={},fuM=todayStr.slice(0,7),fuS="Pending",fuCap=60,fuPend=false,fuOk=false,fuGot={},fuT=null,fuR=[],fuErr="",FS0=todayStr.slice(0,7)<"2026-12"?todayStr.slice(0,7):"2026-12";
+var FB={},FE={},fuM=fuAdd(todayStr.slice(0,7),1),fuS="Pending",fuCap=60,fuPend=false,fuOk=false,fuGot={},fuT=null,fuR=[],fuErr="",FS0=todayStr.slice(0,7)<"2026-12"?todayStr.slice(0,7):"2026-12";
 function fuEdit(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#fub")&&/INPUT|SELECT/.test(a.tagName))}
 function fuAdd(ym,k){var i=+ym.slice(0,4)*12+(+ym.slice(5))-1+k;return Math.floor(i/12)+"-"+p2(i%12+1)}
 /* one row for each customer of one month */
@@ -782,7 +782,7 @@ function fuRows(ym){
   return out.sort(function(a,b){return a.n.localeCompare(b.n)});
 }
 function fuMonths(){
-  var a=Object.keys(FB).concat([fuAdd(todayStr.slice(0,7),6)]).sort(),L=[],m=a[0]<FS0?a[0]:FS0,z=a[a.length-1];
+  var a=Object.keys(FB).concat([fuAdd(todayStr.slice(0,7),7)]).sort(),L=[],m=a[0]<FS0?a[0]:FS0,z=a[a.length-1];
   while(m<=z){L.push(m);m=fuAdd(m,1)}return L;
 }
 var FUR=["Request quotation","Waiting quotation approve","Quotation send","Done payment","Already sign yearly"];
@@ -807,14 +807,14 @@ function renderF(){
   if(fuEdit()||pdown){fuPend=true;return}
   if(!RAW.length){$("fub").innerHTML='<div class="empty">Loading…</div>';return}
   var M=fuMonths(),all=fuM==="all";if(!all&&M.indexOf(fuM)<0)M.push(fuM);
-  $("fum").innerHTML='<option value="all">All months, still pending</option>'+M.map(function(m){return '<option value="'+m+'">'+mon(m)+' · '+esc((FB[m]&&FB[m].by)||["Sharon","Ying","GJ","Teoh"][(+m.slice(5)-1)%4])+'</option>'}).join("");$("fum").value=fuM;
+  $("fum").innerHTML='<option value="all">All months, still pending</option>'+M.map(function(m){return '<option value="'+m+'">'+mon(fuAdd(m,-1))+' · '+esc((FB[m]&&FB[m].by)||["Sharon","Ying","GJ","Teoh"][(+m.slice(5)-1)%4])+' (ends '+mon(m)+')'+'</option>'}).join("");$("fum").value=fuM;
   $("fup").disabled=all||M.indexOf(fuM)<1;$("fun").disabled=all||M.indexOf(fuM)===M.length-1;
   fuR=all?M.filter(function(m){return m<=fuAdd(todayStr.slice(0,7),1)}).reduce(function(a,m){return a.concat(fuRows(m).filter(function(x){return x.s==="Pending"}))},[]):fuRows(fuM);
   var n={All:fuR.length};fuR.forEach(function(x){n[x.s]=(n[x.s]||0)+1});
   $("fus").hidden=all;$("fus").innerHTML=["All","Pending","Success","Reject","NIL"].map(function(k){return '<button type="button" data-fs="'+k+'" aria-pressed="'+(fuS===k)+'"><b>'+(n[k]||0)+'</b>'+k+'</button>'}).join("");
   var q=$("fuq").value,L=fuR.filter(function(x){return (all||fuS==="All"||x.s===fuS)&&has([x.n,x.c,x.ag,x.r,x.w,x.q,x.L.map(function(y){return y.n}).join(" ")].join(" "),q)});
   $("fuc").textContent=fuErr||num(L.length)+(L.length===1?" customer":" customers");
-  var last="";$("fub").innerHTML=L.slice(0,fuCap).map(function(x){var h=all&&x.ym!==last?'<h2 style="grid-column:1/-1;font-size:16px;margin:8px 0 0">Ends '+mon(x.ym)+'</h2>':"";last=x.ym;return h+fuCard(x)}).join("")||'<div class="empty">Nothing here.</div>';
+  var last="";$("fub").innerHTML=L.slice(0,fuCap).map(function(x){var h=all&&x.ym!==last?'<h2 style="grid-column:1/-1;font-size:16px;margin:8px 0 0">'+mon(fuAdd(x.ym,-1))+' (ends '+mon(x.ym)+')</h2>':"";last=x.ym;return h+fuCard(x)}).join("")||'<div class="empty">Nothing here.</div>';
   $("fux").hidden=L.length<=fuCap;$("fux").textContent="Show more ("+(L.length-fuCap)+" left)";
 }
 function fuSave(id,ch){
