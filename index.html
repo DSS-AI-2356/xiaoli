@@ -785,7 +785,7 @@ function fuMonths(){
   var a=Object.keys(FB).concat([fuAdd(todayStr.slice(0,7),6)]).sort(),L=[],m=a[0]<FS0?a[0]:FS0,z=a[a.length-1];
   while(m<=z){L.push(m);m=fuAdd(m,1)}return L;
 }
-var FUR=["Quotation send","Done payment","Already sign yearly"];
+var FUR=["Request quotation","Waiting quotation approve","Quotation send","Done payment","Already sign yearly"];
 /* a remark that is not one of the choices stays on its card as an extra choice */
 function fuRemark(v){
   var L=!v||FUR.indexOf(v)>-1?FUR:[v].concat(FUR);
