@@ -135,6 +135,26 @@ tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px s
 .tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;margin-right:6px;background:var(--cbg);color:var(--c)}
 .tag.ok{background:var(--abg);color:var(--a)}
 @media(max-width:760px){.nms .nin,.fr .nin{font-size:16px}}
+.fm{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.fm select{flex:1 1 auto;min-width:0;max-width:340px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit;font-size:16px;font-weight:600}
+.fm .btn{min-width:44px;min-height:44px}
+.fs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.fs button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:12px;padding:8px 4px;font:inherit;font-size:12px;cursor:pointer}
+.fs b{display:block;font-size:20px;color:var(--text)}
+.fs button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
+.fcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:10px}
+.fcd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.fcd h3{font-size:15px;margin:0 0 2px;overflow-wrap:anywhere}
+.fcd p{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.fst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
+.fst button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:13px;cursor:pointer;padding:0}
+.fst .Pending[aria-pressed=true]{background:var(--cbg);color:var(--c);border-color:var(--c);font-weight:700}
+.fst .Success[aria-pressed=true]{background:var(--abg);color:var(--a);border-color:var(--a);font-weight:700}
+.fst .Reject[aria-pressed=true]{background:rgba(192,57,43,.15);color:var(--red);border-color:var(--red);font-weight:700}
+.fst .NIL[aria-pressed=true]{background:var(--nbg);color:var(--n);border-color:var(--n);font-weight:700}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fcd label{display:block;font-size:12px;color:var(--muted);min-width:0;margin-top:6px}
+.fcd .nin{min-width:0;min-height:40px;font-size:16px}
 body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
 .gate{max-width:360px;margin:18vh auto 0}.gate form,#edform,#cpform{display:flex;gap:8px;flex-wrap:wrap}
 .gate input,#edform input,#cpform input{flex:1 1 200px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:16px}
@@ -148,7 +168,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <p class="sub">Yearly maintenance customers · hover over the end date (or press Details) to see past renewals<br><span id="status">Loading…</span> <span id="nstat"></span> <button class="dt" id="edbtn" hidden>Enable editing</button> <button class="dt" id="cpbtn" hidden>Change password</button></p>
   <div id="cpbox" class="box" hidden><p>Choose a new password of at least 8 characters. The data is locked again with it, and the old password stops working for everyone.</p><form id="cpform"><input type="password" id="cp1" placeholder="New password" aria-label="New password" autocomplete="new-password"><input type="password" id="cp2" placeholder="New password again" aria-label="New password again" autocomplete="new-password"><button class="btn go" type="submit" id="cpgo">Change password</button></form><div id="cpmsg" class="gmsg" role="status"></div></div>
   <div id="edbox" class="box" hidden><p>Paste a GitHub token that can write only to DSS-AI-2356/xiaoli. It is locked with the password, and editing then works for everyone who has the password.</p><form id="edform"><input type="password" id="edtok" placeholder="GitHub token (github_pat_…)" aria-label="GitHub token" autocomplete="off"><button class="btn go" type="submit">Save token</button></form><div id="edmsg" class="gmsg" role="status"></div></div>
-  <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a></nav>
+  <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a><a href="#followup" id="nav-f">Follow up</a></nav>
   <section id="pg-c">
   <div class="stats" id="stats"></div>
   <div class="tools">
@@ -205,6 +225,16 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
     <div id="nlist"></div>
     <div class="box"><h2>Record</h2><div id="nlog"></div></div>
   </section>
+  <section id="pg-f" hidden>
+    <p class="sub">Quotation follow up, by the month the maintenance ends. Customers come from the list by themselves, and turn to Success when the end date is renewed.</p>
+    <div class="fm"><button class="btn" type="button" id="fup" aria-label="Previous month">‹</button><select id="fum" aria-label="Month the maintenance ends"></select><button class="btn" type="button" id="fun" aria-label="Next month">›</button></div>
+    <div class="fs" id="fus"></div>
+    <div class="tools"><input type="search" id="fuq" placeholder="Search name, agent, remark…" aria-label="Search follow up"></div>
+    <p class="sub" id="fuc" role="status" style="margin:0 0 8px"></p>
+    <datalist id="ful"><option value="Request quotation"><option value="Waiting quotation approve"><option value="Quotation send"><option value="Quotation send - DAIT"><option value="Quotation send - DP"><option value="Done payment"><option value="Already sign yearly"><option value="Temporary no sign"><option value="Not yet start use"><option value="Upload to cloud"><option value="Change dealer"><option value="Company closed"></datalist>
+    <div class="fcs" id="fub"></div>
+    <div style="text-align:center"><button class="more" type="button" id="fux" hidden></button></div>
+  </section>
   <datalist id="cl"></datalist>
 </div>
 <div id="tip"></div>
@@ -214,7 +244,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
    Both are locked with the site password (PBKDF2 + AES-GCM, gzip). key.enc.json holds the write token, locked the same way. */
 (function(){
 var REPO="DSS-AI-2356/xiaoli",API="https://api.github.com/repos/"+REPO+"/contents/",PW=null,GH=null,chain=Promise.resolve(),KC={};
-var S={maintenance:{},meta:{},notes:{},names:{}},subs={},ready,done=new Promise(function(ok){ready=ok});
+var S={maintenance:{},meta:{},notes:{},names:{},fbase:{},follow:{}},subs={},ready,done=new Promise(function(ok){ready=ok});
 function el(i){return document.getElementById(i)}
 function un(s){var b=atob(s.replace(/\s/g,"")),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 function en(a){var s="";for(var i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)}
@@ -241,7 +271,7 @@ var db={collection:function(k){return {onSnapshot:function(f){(subs[k]=subs[k]||
     update:function(d){var full=Object.assign({},S[k][id],d);return change(k,id,full,function(o){return Object.assign({},o||full,d)})},
     delete:function(){return change(k,id,null,function(){return null})}}}};
 window.claude={use:function(){return done.then(function(){return db})}};
-function overlay(o){["notes","names"].forEach(function(k){Object.keys(o[k]||{}).forEach(function(i){if(o[k][i]===null)delete S[k][i];else S[k][i]=o[k][i]});fire(k)})}
+function overlay(o){["notes","names","follow"].forEach(function(k){Object.keys(o[k]||{}).forEach(function(i){if(o[k][i]===null)delete S[k][i];else S[k][i]=o[k][i]});fire(k)})}
 function canEdit(on){window.__setWrite(on);el("edbtn").hidden=false;el("edbtn").textContent=on?"Change token":"Enable editing";if(on)el("edbox").hidden=true;el("cpbtn").hidden=!on}
 /* one commit for all files, so there is never a mix of old and new password */
 function api(m,p,b){return fetch("https://api.github.com/repos/"+REPO+"/git/"+p,{method:m,cache:"no-store",headers:{Authorization:"Bearer "+GH,Accept:"application/vnd.github+json"},body:b?JSON.stringify(b):undefined}).then(function(r){if(!r.ok)throw {code:"github "+r.status};return r.json()})}
@@ -260,7 +290,7 @@ function unlock(pw,quiet){
   el("gmsg").textContent=quiet?"":"Checking…";
   return file("data.enc.json").then(function(B){if(!B)throw {code:"load"};return open_(pw,B)}).then(function(P){
     PW=pw;try{sessionStorage.setItem("xlpw",pw)}catch(e){}
-    P.rows.forEach(function(r){S.maintenance[r.c]=r});S.meta.sync={updatedAt:P.updatedAt};S.notes=P.notes||{};S.names=P.names||{};
+    P.rows.forEach(function(r){S.maintenance[r.c]=r});S.meta.sync={updatedAt:P.updatedAt};S.notes=P.notes||{};S.names=P.names||{};S.fbase=P.fbase||{};S.follow=P.follow||{};
     document.body.classList.remove("locked");ready();
     return file("key.enc.json").then(function(k){return k?open_(pw,k).then(function(o){GH=o.t}):null}).catch(function(){}).then(edits).then(function(f){overlay(f.o)}).catch(function(e){el("nstat").textContent="· saved changes could not be loaded"}).then(function(){canEdit(!!GH)});
   }).catch(function(e){try{sessionStorage.removeItem("xlpw")}catch(x){}el("gmsg").textContent=quiet?"":(e&&e.code==="load"?"Could not load the data. Please try again.":"Wrong password.")});
@@ -435,6 +465,7 @@ function render(){
     }
   });
   if(rest>0)h+='<tr class="mr"><td colspan="6" class="empty"><button class="more" id="morerows">Show more customers ('+rest+' left)</button></td></tr>';
+  if(typeof renderF==="function")renderF();
   document.getElementById("body").innerHTML=h||'<tr><td colspan="6" class="empty">No customers found.</td></tr>';
 }
 /* r.ask: products whose end date is not on the invoice. The team fills it in on the page; it is kept in notes.dates */
@@ -623,12 +654,12 @@ function custOpts(){
   $("cl").innerHTML=RAW.map(function(r){return '<option value="'+qa(r.n+" · "+(r.code||r.c))+'">'}).join("");
 }
 function showPage(){
-  var h=location.hash,cur=h==="#names"?"n":(h==="#github"&&$("pg-g"))?"g":"c";
-  ["c","n","g"].forEach(function(k){
+  var h=location.hash,cur=h==="#names"?"n":(h==="#followup"&&$("pg-f"))?"f":(h==="#github"&&$("pg-g"))?"g":"c";
+  ["c","n","f","g"].forEach(function(k){
     var pg=$("pg-"+k),nv=$("nav-"+k);if(!pg)return;
     pg.hidden=k!==cur;if(k===cur)nv.setAttribute("aria-current","page");else nv.removeAttribute("aria-current");
   });
-  hideTip();popClose();
+  hideTip();popClose();if(cur==="f")renderF();
 }
 function drawForm(){
   $("fnames").innerHTML=F.names.map(function(v,i){return '<input class="nin" list="cl" maxlength="200" data-fn="'+i+'" aria-label="Customer name '+(i+1)+'" placeholder="Customer name '+(i+1)+'" value="'+qa(v)+'">'}).join("");
@@ -728,6 +759,85 @@ $("nlist").addEventListener("change",function(e){
   else if(e.target.dataset.i){var a=(x.d.names||[]).slice();a[+e.target.dataset.i]=e.target.value.trim();nSave(id,{names:a})}
 });
 $("nlist").addEventListener("focusout",function(){setTimeout(function(){if(npend&&!namesEditing()){npend=false;renderNames()}},150)});
+/* ---- Follow up: "fbase/<month>" holds what came from the follow-up Excel, "follow/<month>_<customer>" what is typed here */
+var FB={},FE={},fuM=todayStr.slice(0,7),fuS="Pending",fuCap=60,fuPend=false,fuOk=false,fuGot={},fuT=null,fuR=[],fuErr="",FS0=todayStr.slice(0,7)<"2026-12"?todayStr.slice(0,7):"2026-12";
+function fuEdit(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#fub")&&a.tagName==="INPUT")}
+function fuAdd(ym,k){var i=+ym.slice(0,4)*12+(+ym.slice(5))-1+k;return Math.floor(i/12)+"-"+p2(i%12+1)}
+/* one row for each customer of one month */
+function fuRows(ym){
+  var by={},out=[],seen={};D.forEach(function(r){by[r.c]=r});
+  function push(c,b){
+    if(GONE[c])c=GONE[c];if(seen[c])return;seen[c]=1;
+    var r=by[c],P=r?prods(r):[],now=P.filter(function(y){return y.due.slice(0,7)===ym}),names=(b&&b.p||[]).slice();
+    now.forEach(function(y){if(names.indexOf(y.n)<0)names.push(y.n)});
+    var L=names.map(function(n){var y=P.filter(function(z){return z.n===n})[0]||(P.length===1&&names.length===1?P[0]:null);return {n:n,due:y?y.due:"",v:y?y.v:0}});
+    var ren=L.length>0&&L.every(function(y){return y.due.slice(0,7)>ym}),e=FE[ym+"_"+c]||{};
+    var s=e.status||(b&&b.s!=="Pending"?b.s:"")||(ren?"Success":"Pending");
+    out.push({id:ym+"_"+c,c:c,ym:ym,n:r?r.n:(b&&b.n)||c,L:L,ag:r?ag(r):"",s:s,ren:ren,auto:ren&&!e.status&&(!b||b.s==="Pending"),
+      behind:s==="Success"&&!ren,r:e.remark!==undefined?e.remark:(b&&b.r)||"",w:e.staff!==undefined?e.staff:(b&&b.w)||"",q:e.qno||"",d:e.next||"",isNew:!b});
+  }
+  ((FB[ym]&&FB[ym].rows)||[]).forEach(function(b){push(b.c,b)});
+  Object.keys(FE).forEach(function(k){if(k.slice(0,8)===ym+"_")push(k.slice(8),null)});
+  if(ym>=FS0)D.forEach(function(r){if(eff(r)!=="N"&&(r.per||[]).length&&prods(r).some(function(y){return y.due.slice(0,7)===ym}))push(r.c,null)});
+  return out.sort(function(a,b){return a.n.localeCompare(b.n)});
+}
+function fuMonths(){
+  var a=Object.keys(FB).concat([fuAdd(todayStr.slice(0,7),6)]).sort(),L=[],m=a[0]<FS0?a[0]:FS0,z=a[a.length-1];
+  while(m<=z){L.push(m);m=fuAdd(m,1)}return L;
+}
+function fuCard(x){
+  var id=qa(x.id),ro=dbr?"":" readonly";
+  return '<div class="fcd" data-id="'+id+'"><h3>'+esc(x.n)+'</h3><p>'+x.L.map(function(y){return esc(y.n)+(y.due?(y.due.slice(0,7)>x.ym?' · now to '+fmt(y.due):' · ends '+fmt(y.due)):' · '+mon(x.ym))+(y.v?' · RM '+num(y.v):'')}).join("<br>")+'</p>'+
+    '<p>'+(x.ag?'Agent: '+esc(x.ag):'')+(x.d&&x.d<=todayStr&&x.s==="Pending"?' <span class="od">Follow up now</span>':'')+'</p>'+
+    (x.auto?'<p><span class="tag ok">Renewed in the customer list</span></p>':x.behind?'<p><span class="tag">End date not updated yet</span></p>':'')+
+    '<div class="fst" role="group" aria-label="Status">'+["Pending","Success","Reject","NIL"].map(function(s){return '<button type="button" class="'+s+'" data-s="'+s+'"'+(dbr?"":" disabled")+' aria-pressed="'+(x.s===s)+'">'+s+'</button>'}).join("")+'</div>'+
+    '<label>Remark<input class="nin" list="ful" maxlength="300" data-k="remark"'+ro+' value="'+qa(x.r)+'"></label><div class="f2">'+
+    '<label>Quotation no.<input class="nin" maxlength="60" data-k="qno"'+ro+' value="'+qa(x.q)+'"></label>'+
+    '<label>Next follow up<input class="nin" type="date" min="2020-01-01" data-k="next"'+ro+' value="'+qa(x.d)+'"></label></div>'+
+    '<label>Staff<input class="nin" maxlength="60" data-k="staff"'+ro+' value="'+qa(x.w)+'"></label></div>';
+}
+function renderF(){
+  if(!$("pg-f")||$("pg-f").hidden)return;
+  if(fuEdit()||pdown){fuPend=true;return}
+  if(!RAW.length){$("fub").innerHTML='<div class="empty">Loading…</div>';return}
+  var M=fuMonths(),all=fuM==="all";if(!all&&M.indexOf(fuM)<0)M.push(fuM);
+  $("fum").innerHTML='<option value="all">All months, still pending</option>'+M.map(function(m){return '<option value="'+m+'">'+mon(m)+' · '+esc((FB[m]&&FB[m].by)||["Sharon","Ying","GJ","Teoh"][(+m.slice(5)-1)%4])+'</option>'}).join("");$("fum").value=fuM;
+  $("fup").disabled=all||M.indexOf(fuM)<1;$("fun").disabled=all||M.indexOf(fuM)===M.length-1;
+  fuR=all?M.filter(function(m){return m<=fuAdd(todayStr.slice(0,7),1)}).reduce(function(a,m){return a.concat(fuRows(m).filter(function(x){return x.s==="Pending"}))},[]):fuRows(fuM);
+  var n={All:fuR.length};fuR.forEach(function(x){n[x.s]=(n[x.s]||0)+1});
+  $("fus").hidden=all;$("fus").innerHTML=["All","Pending","Success","Reject","NIL"].map(function(k){return '<button type="button" data-fs="'+k+'" aria-pressed="'+(fuS===k)+'"><b>'+(n[k]||0)+'</b>'+k+'</button>'}).join("");
+  var q=$("fuq").value,L=fuR.filter(function(x){return (all||fuS==="All"||x.s===fuS)&&has([x.n,x.c,x.ag,x.r,x.w,x.q,x.L.map(function(y){return y.n}).join(" ")].join(" "),q)});
+  $("fuc").textContent=fuErr||num(L.length)+(L.length===1?" customer":" customers");
+  var last="";$("fub").innerHTML=L.slice(0,fuCap).map(function(x){var h=all&&x.ym!==last?'<h2 style="grid-column:1/-1;font-size:16px;margin:8px 0 0">Ends '+mon(x.ym)+'</h2>':"";last=x.ym;return h+fuCard(x)}).join("")||'<div class="empty">Nothing here.</div>';
+  $("fux").hidden=L.length<=fuCap;$("fux").textContent="Show more ("+(L.length-fuCap)+" left)";
+}
+function fuSave(id,ch){
+  if(!dbr){$("nstat").textContent="· not connected, not saved";return false}
+  var x=fuR.filter(function(y){return y.id===id})[0],o=Object.assign({},FE[id]||{},ch,{c:id.slice(8),ym:id.slice(0,7),at:new Date().toISOString()});
+  if(x)o.n=x.n;FE[id]=o;$("fuc").textContent="Saving…";
+  dbr.doc("follow/"+id).set(o).then(function(){$("fuc").textContent="Saved"}).catch(function(e){fuErr="Could not save ("+(e&&e.code||"error")+")";$("fuc").textContent=fuErr});
+  return true;
+}
+function fuGo(m){fuM=m;fuCap=60;renderF()}
+$("fum").addEventListener("change",function(){fuGo(this.value)});
+$("fup").addEventListener("click",function(){fuGo(fuAdd(fuM,-1))});
+$("fun").addEventListener("click",function(){fuGo(fuAdd(fuM,1))});
+$("fus").addEventListener("click",function(e){var b=e.target.closest("[data-fs]");if(b){fuS=b.dataset.fs;fuCap=60;renderF()}});
+$("fuq").addEventListener("input",function(){clearTimeout(fuT);fuT=setTimeout(renderF,150)});
+$("fux").addEventListener("click",function(){fuCap+=60;renderF()});
+$("fub").addEventListener("click",function(e){
+  var b=e.target.closest("[data-s]");if(!b)return;var bx=b.closest("[data-id]");
+  if(fuSave(bx.dataset.id,{status:b.dataset.s})){bx.querySelectorAll("[data-s]").forEach(function(y){y.setAttribute("aria-pressed",y===b)});clearTimeout(fuT);fuT=setTimeout(renderF,900)}
+});
+$("fub").addEventListener("change",function(e){var k=e.target.dataset.k,ch={};if(!k)return;ch[k]=e.target.value.trim();fuSave(e.target.closest("[data-id]").dataset.id,ch)});
+$("fub").addEventListener("focusout",function(){setTimeout(function(){if(fuPend&&!fuEdit()&&!pdown){fuPend=false;renderF()}},300)});
+/* a redraw between press and release would swallow the click */
+["pointerup","pointercancel"].forEach(function(k){document.addEventListener(k,function(){setTimeout(function(){if(fuPend&&!fuEdit()&&!pdown){fuPend=false;renderF()}},120)},true)});
+function fuStart(db){
+  function err(e){fuErr="Follow up data unavailable ("+(e&&e.code||"error")+")";renderF()}
+  db.collection("fbase").onSnapshot(function(s){FB={};s.docs.forEach(function(d){FB[d.id]=d.data()});fuGot.b=1;fuOk=!!fuGot.f;renderF()},err);
+  db.collection("follow").onSnapshot(function(s){FE={};s.docs.forEach(function(d){FE[d.id]=d.data()});fuGot.f=1;fuOk=!!fuGot.b;renderF()},err);
+}
 window.addEventListener("hashchange",showPage);
 var tip=document.getElementById("tip"),curTd=null,hideT=null;
 function hideTip(){tip.style.display="none";curTd=null}
@@ -774,7 +884,7 @@ function fmtTime(iso){var d=new Date(iso);if(isNaN(d))return "";return d.getDate
 try{
   window.claude.use("db").then(function(db){
     if(!db){setStatus("Please sign in to Claude to see this page.");return}
-    window.__setWrite=function(on){dbr=on?db:null;draw();renderNames()};dbr=null;render();
+    window.__setWrite=function(on){dbr=on?db:null;draw();renderNames()};dbr=null;render();fuStart(db);
     var tm=setTimeout(function(){if(!loaded)setStatus("Could not load the data. Please reload the page.")},10000);
     db.collection("maintenance").onSnapshot(function(snap){
       loaded=true;clearTimeout(tm);
