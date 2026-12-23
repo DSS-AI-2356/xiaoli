@@ -743,9 +743,21 @@ $("fadd").addEventListener("click",function(){
     F={names:["",""],decision:"",remark:""};drawForm();m.textContent="Added.";btn.disabled=false;
   }).catch(function(e){m.textContent="Could not save ("+(e&&e.code||"error")+"). Your names are still here.";btn.disabled=false});
 });
+/* no name yet: ask for it on the card itself, then carry on with the button that was pressed */
+function askName(bx,dc){
+  var old=$("nlist").querySelector(".askn");if(old)old.remove();
+  var id=bx.dataset.id,f=document.createElement("form");f.className="fr askn";f.style.cssText="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)";
+  f.innerHTML='<b style="flex:1 1 100%;font-size:14px;color:var(--red)">Not saved yet. Please fill in your name.</b><input class="nin" maxlength="40" aria-label="Your name" placeholder="Your name" autocomplete="off"><button class="btn go" type="submit">Save</button>';
+  f.addEventListener("submit",function(e){
+    e.preventDefault();var v=f.querySelector("input").value.trim();if(!v){f.querySelector("input").focus();return}
+    $("who").value=v;$("who").dispatchEvent(new Event("input"));f.remove();
+    var c=$("nlist").querySelector('[data-id="'+CSS.escape(id)+'"]'),b=c&&c.querySelector(dc?'[data-d="'+dc+'"]':"[data-del]");if(b)b.click();
+  });
+  bx.appendChild(f);f.querySelector("input").focus();
+}
 $("nlist").addEventListener("click",function(e){
   var bx=e.target.closest("[data-id]");if(!bx)return;var id=bx.dataset.id;
-  if((e.target.dataset.d||e.target.hasAttribute("data-del"))&&!needWho())return;
+  if((e.target.dataset.d||e.target.hasAttribute("data-del"))&&!who()){askName(bx,e.target.dataset.d);return}
   if(e.target.dataset.d){delId=null;nSave(id,{decision:e.target.dataset.d});renderNames()}
   else if(e.target.hasAttribute("data-del")){
     if(delId!==id){delId=id;renderNames();return}
@@ -753,6 +765,7 @@ $("nlist").addEventListener("click",function(e){
   }
 });
 $("nlist").addEventListener("change",function(e){
+  if(e.target.closest(".askn"))return;
   var bx=e.target.closest("[data-id]");if(!bx)return;var id=bx.dataset.id,x=N.filter(function(y){return y.id===id})[0];if(!x)return;
   if(!needWho()){renderNames();return}
   if(e.target.hasAttribute("data-r"))nSave(id,{remark:e.target.value.trim()});
