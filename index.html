@@ -148,6 +148,7 @@ tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px s
 .rdr{position:absolute;left:0;bottom:14px;width:60px;z-index:1;will-change:transform}.rdr svg{display:block;overflow:visible}
 @media (prefers-reduced-motion:no-preference){.whl{animation:whl .9s linear infinite}.bod{animation:bod .4s ease-in-out infinite alternate}.puff{animation:puff .9s linear infinite}}
 @keyframes whl{to{transform:rotate(360deg)}}@keyframes bod{to{transform:translateY(-2px)}}@keyframes puff{from{opacity:.9;transform:translateX(4px)}to{opacity:.1;transform:translateX(-14px)}}
+#chb{overflow-x:auto;background:#fff;border:1px solid var(--line);padding:16px;border-radius:12px}#chb svg{display:block;flex:none;max-width:none}
 .fs b{display:block;font-size:20px;color:var(--text)}
 .fs button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
 .fcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:10px}
@@ -179,7 +180,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <p class="sub">Yearly maintenance customers · hover over the end date (or press Details) to see past renewals<br><span id="status">Loading…</span> <span id="nstat"></span> <button class="dt" id="edbtn" hidden>Enable editing</button> <button class="dt" id="cpbtn" hidden>Change password</button></p>
   <div id="cpbox" class="box" hidden><p>Choose a new password of at least 8 characters. The data is locked again with it, and the old password stops working for everyone.</p><form id="cpform"><input type="password" id="cp1" placeholder="New password" aria-label="New password" autocomplete="new-password"><input type="password" id="cp2" placeholder="New password again" aria-label="New password again" autocomplete="new-password"><button class="btn go" type="submit" id="cpgo">Change password</button></form><div id="cpmsg" class="gmsg" role="status"></div></div>
   <div id="edbox" class="box" hidden><p>Paste a GitHub token that can write only to DSS-AI-2356/xiaoli. It is locked with the password, and editing then works for everyone who has the password.</p><form id="edform"><input type="password" id="edtok" placeholder="GitHub token (github_pat_…)" aria-label="GitHub token" autocomplete="off"><button class="btn go" type="submit">Save token</button></form><div id="edmsg" class="gmsg" role="status"></div></div>
-  <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a><a href="#followup" id="nav-f">Follow up</a></nav>
+  <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a><a href="#followup" id="nav-f">Follow up</a><a href="#chart" id="nav-h">Chart</a></nav>
   <section id="pg-c">
   <div class="stats" id="stats"></div>
   <div class="tools">
@@ -236,6 +237,10 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
     <div class="box fr"><label for="who" style="font-size:14px;font-weight:600">Your name</label><input class="nin" id="who" maxlength="40" placeholder="Needed for the record" autocomplete="off"><span id="whomsg" class="miss" role="status"></span></div>
     <div id="nlist"></div>
     <div class="box"><h2>Record</h2><div id="nlog"></div></div>
+  </section>
+  <section id="pg-h" hidden>
+    <div class="fr" style="margin-bottom:12px"><select class="asel" id="chy" aria-label="Year"></select><button class="btn go" type="button" id="chs" hidden>Save as picture</button><span id="chm" class="why" role="status" style="margin:0"></span></div>
+    <div id="chb" tabindex="0" aria-label="Report"></div>
   </section>
   <section id="pg-f" hidden>
     <p class="sub">Quotation follow up, by the month the quotation is requested: one month before the maintenance ends. Customers come from the list by themselves, and turn to Success when the end date is renewed.</p>
@@ -710,12 +715,12 @@ function custOpts(){
   $("cl").innerHTML=RAW.map(function(r){return '<option value="'+qa(r.n+" · "+(r.code||r.c))+'">'}).join("");
 }
 function showPage(){
-  var h=location.hash,cur=h==="#names"?"n":(h==="#followup"&&$("pg-f"))?"f":(h==="#github"&&$("pg-g"))?"g":"c";
-  ["c","n","f","g"].forEach(function(k){
+  var h=location.hash,cur=h==="#names"?"n":(h==="#followup"&&$("pg-f"))?"f":h==="#chart"?"h":(h==="#github"&&$("pg-g"))?"g":"c";
+  ["c","n","f","h","g"].forEach(function(k){
     var pg=$("pg-"+k),nv=$("nav-"+k);if(!pg)return;
     pg.hidden=k!==cur;if(k===cur)nv.setAttribute("aria-current","page");else nv.removeAttribute("aria-current");
   });
-  hideTip();popClose();if(cur==="f")renderF();
+  hideTip();popClose();if(cur==="f")renderF();if(cur==="h")renderCh();
 }
 function drawForm(){
   $("fnames").innerHTML=F.names.map(function(v,i){return '<input class="nin" list="cl" maxlength="200" data-fn="'+i+'" aria-label="Customer name '+(i+1)+'" placeholder="Customer name '+(i+1)+'" value="'+qa(v)+'">'}).join("");
@@ -887,6 +892,7 @@ function fuCard(x){
     '<label>Staff<input class="nin" maxlength="60" data-k="staff"'+ro+' value="'+qa(x.w)+'"></label></div>';
 }
 function renderF(){
+  renderCh();
   if(!$("pg-f")||$("pg-f").hidden)return;
   if(fuEdit()||pdown){fuPend=true;return}
   if(!RAW.length){$("fub").innerHTML='<div class="empty">Loading…</div>';return}
@@ -912,7 +918,7 @@ function fuSave(id,ch){
 }
 /* text file for the chosen month: every customer still pending, whatever the remark */
 function saveText(name,text){
-  var a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+  var a=document.createElement("a"),u=URL.createObjectURL(text instanceof Blob?text:new Blob([text],{type:"text/plain;charset=utf-8"}));
   a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);return Promise.resolve();
 }
 var canSave=true;
@@ -980,6 +986,70 @@ function fuStart(db){
   db.collection("fbase").onSnapshot(function(s){FB={};s.docs.forEach(function(d){FB[d.id]=d.data()});fuGot.b=1;fuOk=!!fuGot.f;renderF()},err);
   db.collection("follow").onSnapshot(function(s){FE={};s.docs.forEach(function(d){FE[d.id]=d.data()});fuGot.f=1;fuOk=!!fuGot.b;renderF()},err);
 }
+/* ---- Chart: the yearly quotation report, drawn at the size and in the colours of the Excel sheet "Chart 2026" ---- */
+var chY=todayStr.slice(0,4),CHS=["AutoCount","SQL Accounting","SQL Payroll"];
+/* counted like the Excel: one line for each customer and system; NIL is left out */
+function chCount(ym){
+  var n={Success:0,Pending:0,Reject:0,NIL:0},X={},done={};fuRows(ym).forEach(function(x){X[x.c]=x});
+  function add(s,k){n[s]=(n[s]||0)+k}
+  ((FB[ym]&&FB[ym].rows)||[]).forEach(function(b){
+    var c=GONE[b.c]||b.c,x=X[c],e=FE[ym+"_"+c]||{},k=b.k||{},t=0;if(!b.k)k[b.s]=(b.p||[]).length||1;
+    Object.keys(k).forEach(function(s){t+=k[s]});
+    if(x&&(e.status||fuCls(e.remark)))add(x.s,t);
+    else Object.keys(k).forEach(function(s){add(s==="Pending"&&x&&x.ren?"Success":s,k[s])});
+    if(x&&!done[c]){done[c]=1;var P=x.L.filter(function(y){return CHS.indexOf(y.n)>-1&&(b.p||[]).indexOf(y.n)<0}).length;if(P)add(x.s,P)}
+  });
+  Object.keys(X).forEach(function(c){if(!done[c])add(X[c].s,X[c].L.filter(function(y){return CHS.indexOf(y.n)>-1}).length)});
+  return n;
+}
+function chData(Y){
+  var now=todayStr.slice(0,7);
+  return ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"].map(function(m,i){
+    var q=Y+"-"+p2(i+1),n=q<=now||FB[fuAdd(q,1)]?chCount(fuAdd(q,1)):{Success:0,Pending:0,Reject:0},t=n.Success+n.Pending+n.Reject;
+    return {m:m,s:n.Success,p:n.Pending,r:n.Reject,e:Math.round(t*9)/10,t:t,pc:t?(n.Success/t*100).toFixed(2)+"%":""};
+  });
+}
+function chSvg(Y,A){
+  var W=1463,H=744,o=[],c0=189,cw=106,y=88;
+  function T(x,yy,t,s,a,f){o.push('<text x="'+x+'" y="'+yy+'" font-size="'+s+'"'+(a?' text-anchor="'+a+'"':'')+' fill="'+(f||"#000000")+'">'+esc(t)+'</text>')}
+  T(3,23.500,"Account Team Yearly Maintenance Quotation Analysis",14.67);T(3,57.500,"Year : "+Y,14.67);
+  [["Quote On Month","m",33],["Success","s",33,"#D9EAD3"],["Pending","p",33,"#EFEFEF"],["Reject","r",33,"#F4CCCC"],["Expected Successful Case","e",33],["Total Quotation","t",33],["Actual Success Percentage","pc",41]].forEach(function(R){
+    var h=R[2],b=y+h/2+5;if(R[3])o.push('<rect x="'+(c0+1)+'" y="'+y+'" width="'+cw*12+'" height="'+h+'" fill="'+R[3]+'"/>');
+    T(4,b,R[0],14.67);A.forEach(function(d,i){var x=c0+1+cw*i;if(R[1]==="m")T(x+3,b,d.m,14.67);else T(x+cw-3,b,d[R[1]],14.67,"end")});
+    o.push('<path d="M1 '+(y+.5)+'H'+(c0+1.5+cw*12)+'M1 '+(y+h+.5)+'H'+(c0+1.5+cw*12)+'" stroke="#000" fill="none"/>');y+=h;
+  });
+  var v="M1.5 88V"+(y+.5);for(var i=0;i<13;i++)v+="M"+(c0+1.5+cw*i)+" 88V"+(y+.5);o.push('<path d="'+v+'" stroke="#000" fill="none"/>');
+  /* chart: 1290 x 371 px, from the Excel drawing */
+  var X0=47,Y0=371,l=X0+48,r=X0+1079,t=Y0+70,b=Y0+340,mx=Math.max.apply(null,A.map(function(d){return Math.max(d.s,d.p,d.r,d.e)}).concat(1))*1.05,st=1;
+  [1,2,5,10,20,50,100,200,500].some(function(k){st=k;return mx/k<=10});var top=Math.ceil(mx/st)*st;
+  function px(i){return l+(r-l)*i/11}function py(n){return b-(b-t)*n/top}
+  o.push('<rect x="'+(X0+.5)+'" y="'+(Y0+.5)+'" width="1289" height="370" fill="#FFFFFF" stroke="#D9D9D9"/>');
+  T(X0+645,Y0+43,"Year "+Y,24,"middle","#757575");
+  for(var g=0;g<=top;g+=st){var gy=Math.round(py(g))+.5;o.push('<path d="M'+l+' '+gy+'H'+r+'" stroke="#B7B7B7"/>');T(l-5,gy+4,g,13.33,"end")}
+  var S=[["s","#70AD47",2,"","Success"],["p","#999999",1,"","Pending"],["r","#980000",2,"","Reject"],["e","#CFE2F3",2,' stroke-dasharray="2 2"',"Expected Successful Case"]];
+  S.forEach(function(s){o.push('<path d="M'+l+' '+b+A.map(function(d,i){return "L"+px(i).toFixed(1)+" "+py(d[s[0]]).toFixed(1)}).join("")+'L'+r+' '+b+'Z" fill="'+s[1]+'" fill-opacity="0.3" stroke="'+s[1]+'" stroke-width="'+s[2]+'"'+s[3]+'/>')});
+  S.slice(0,3).forEach(function(s){A.forEach(function(d,i){T(px(i).toFixed(1),(py(d[s[0]]/2)+4.500).toFixed(1),d[s[0]],13.33,"middle")})});
+  A.forEach(function(d,i){T(px(i).toFixed(1),b+16,d.m,13.33,"middle")});
+  S.forEach(function(s,i){var ly=Y0+157+i*18.600;o.push('<rect x="'+(X0+1119)+'" y="'+(ly-4.500)+'" width="9" height="9" fill="'+s[1]+'" fill-opacity="0.3" stroke="'+s[1]+'"'+(s[3]?' stroke-dasharray="2 1"':'')+'/>');T(X0+1132,ly+4.500,s[4],13.33,"","#1A1A1A")});
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="Calibri, Carlito, Arial, sans-serif" role="img" aria-label="Yearly maintenance quotation report '+Y+'"><rect width="'+W+'" height="'+H+'" fill="#FFFFFF"/>'+o.join("")+'</svg>';
+}
+function renderCh(){
+  if(!$("pg-h")||$("pg-h").hidden)return;
+  if(!RAW.length||!fuOk){$("chb").innerHTML='<div class="empty">'+(fuErr?esc(fuErr):"Loading…")+'</div>';return}
+  var L=[],y0=+(fuAdd(Object.keys(FB).concat(FS0).sort()[0],-1).slice(0,4));for(var y=y0;y<=+todayStr.slice(0,4);y++)L.push(y);
+  $("chy").innerHTML=L.map(function(y){return '<option>'+y+'</option>'}).join("");$("chy").value=chY;
+  $("chb").innerHTML=chSvg(chY,chData(chY));$("chs").hidden=!canSave;
+}
+$("chy").addEventListener("change",function(){chY=this.value;$("chm").textContent="";renderCh()});
+$("chs").addEventListener("click",function(){
+  var m=$("chm"),im=new Image();m.textContent="Making the picture…";
+  im.onerror=function(){m.textContent="The picture could not be made in this browser."};
+  im.onload=function(){
+    var c=document.createElement("canvas"),k=2;c.width=1463*k;c.height=744*k;var g=c.getContext("2d");g.scale(k,k);g.drawImage(im,0,0);
+    c.toBlob(function(b){if(!b){im.onerror();return}saveText("Yearly maintenance report "+chY+" "+todayStr+".png",b).then(function(){m.textContent="Saved."}).catch(function(e){m.textContent="The picture was not saved ("+(e&&e.code||"cancelled")+")."})},"image/png");
+  };
+  im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(chSvg(chY,chData(chY)));
+});
 window.addEventListener("hashchange",showPage);
 var tip=document.getElementById("tip"),curTd=null,hideT=null;
 function hideTip(){tip.style.display="none";curTd=null}
