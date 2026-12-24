@@ -27,6 +27,7 @@ h1{font-size:22px;margin:0 0 2px;color:var(--accent)}
 input[type=search]{flex:1 1 220px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:15px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:999px;cursor:pointer;font-size:13px}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sep{width:1px;background:var(--line);margin:4px 2px}
 .asel{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;max-width:240px}
 .asel.on{border-color:var(--accent);color:var(--accent);font-weight:600}
 .tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -175,11 +176,12 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <div class="tools">
     <input type="search" id="q" placeholder="Search anything: name, code, agent, item, date, amount, grade…">
     <button class="chip" data-f="all">All</button>
-    <button class="chip on" data-f="A">A</button>
-    <button class="chip on" data-f="B">B</button>
-    <button class="chip on" data-f="C">C</button>
-    <button class="chip on" data-f="D">D</button>
-    <button class="chip" data-f="N">No maintenance</button>
+    <button class="chip on" data-f="have" aria-pressed="true">Have yearly maintenance</button>
+    <button class="chip" data-f="N" aria-pressed="false">No maintenance</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="chip" data-y="AutoCount" aria-pressed="false">AutoCount</button>
+    <button class="chip" data-y="SQL Payroll" aria-pressed="false">SQL Payroll</button>
+    <button class="chip" data-y="FingerTec" aria-pressed="false">FingerTec</button>
     <button type="button" class="asel ms" id="agf" data-ms="a" aria-haspopup="true" aria-expanded="false">All agents</button>
   </div>
   <datalist id="agl"></datalist>
@@ -229,6 +231,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <section id="pg-f" hidden>
     <p class="sub">Quotation follow up, by the month the quotation is requested: one month before the maintenance ends. Customers come from the list by themselves, and turn to Success when the end date is renewed.</p>
     <div class="fm"><button class="btn" type="button" id="fup" aria-label="Previous month">‹</button><select id="fum" aria-label="Quotation month"></select><button class="btn" type="button" id="fun" aria-label="Next month">›</button></div>
+    <div class="fr" style="margin-bottom:12px"><button class="btn go" type="button" id="futx" hidden>Request quotation list (text file)</button><span id="futm" class="why" role="status" style="margin:0"></span></div>
     <div class="fs" id="fus"></div>
     <div class="tools"><input type="search" id="fuq" placeholder="Search name, agent, remark…" aria-label="Search follow up"></div>
     <p class="sub" id="fuc" role="status" style="margin:0 0 8px"></p>
@@ -344,7 +347,11 @@ function ag(r){return val(r,"agent")}
 /* "Com-Gin/Jas" is two people: Gin and Jas. ALIAS joins short names of the same person in the filter */
 var ALIAS={sha:"Sharon",sharon:"Sharon"};
 function people(r){var seen={};return ag(r).replace(/^(com|ser)-/i,"").split("/").map(function(x){x=x.trim();return ALIAS[x.toLowerCase()]||x}).filter(function(x){var k=x.toLowerCase();if(!x||x==="-"||seen[k])return false;seen[k]=1;return true})}
-function gradeOk(r){return (r.wait&&filt.A&&filt.B&&filt.C&&filt.D)||!Object.keys(filt).length||!!filt[eff(r)]}
+/* system buttons: any of the chosen systems; the date filter then looks at those systems only */
+var syS={};
+function sysP(r){var P=prods(r);return any(syS)?P.filter(function(y){return !!syS[y.n]}):P}
+function gradeOk(r){return (!any(syS)||sysP(r).length>0)&&gradeIn(r)}
+function gradeIn(r){return (r.wait&&filt.A&&filt.B&&filt.C&&filt.D)||!Object.keys(filt).length||!!filt[eff(r)]}
 var optA=[],optD=[];
 function any(o){return Object.keys(o).length>0}
 function agentOk(r){if(!any(agS))return true;var P=people(r);return P.length?P.some(function(x){return !!agS[x.toLowerCase()]}):!!agS["(none)"]}
@@ -369,20 +376,21 @@ function labels(){
 function mon(ym){return MO[+ym.slice(5,7)-1]+" "+ym.slice(0,4)}
 /* the date filter looks at every product's end date, not only the earliest one */
 function dateOk(r){
-  if(!any(fdS))return true;var P=r.per||[];
-  if(fdS.od&&od(r))return true;if(fdS.none&&!P.length)return true;
-  return Object.keys(fdS).some(function(k){if(k==="od"||k==="none")return false;var m=mon(k);return P.some(function(x){return x.replace(/ \(est\.\)$/,"").slice(-m.length)===m})});
+  if(!any(fdS))return true;var P=sysP(r);
+  if(!P.length)return !!fdS.none;
+  return P.some(function(y){return (fdS.od&&y.due<todayStr)||!!fdS[y.due.slice(0,7)]});
 }
 function dateOpts(){
   var c={},no=0,ov=0,now=todayStr.slice(0,7);
-  D.forEach(function(r){if(!gradeOk(r))return;if(od(r))ov++;if(!(r.per&&r.per.length)){no++;return}
-    var seen={};r.per.forEach(function(x){var m=/([A-Z][a-z]{2}) (\d{4})(?: \(est\.\))?$/.exec(x);if(!m)return;var k=m[2]+"-"+p2(MO.indexOf(m[1])+1);if(k>=now&&!seen[k]){seen[k]=1;c[k]=(c[k]||0)+1}})});
+  D.forEach(function(r){if(!gradeOk(r))return;var P=sysP(r),seen={};if(!P.length){no++;return}
+    if(P.some(function(y){return y.due<todayStr}))ov++;
+    P.forEach(function(y){var k=y.due.slice(0,7);if(k>=now&&!seen[k]){seen[k]=1;c[k]=(c[k]||0)+1}})});
   Object.keys(fdS).forEach(function(k){if(k!=="od"&&k!=="none"&&!c[k])c[k]=0});
   optD=[{k:"od",l:"Overdue",n:ov}].concat(Object.keys(c).sort().map(function(k){return {k:k,l:mon(k),n:c[k]}}),[{k:"none",l:"No date",n:no}]);
 }
 function chipsOn(){
   var k=Object.keys(filt).sort().join("");
-  document.querySelectorAll(".chip").forEach(function(x){var f=x.dataset.f;x.classList.toggle("on",f==="all"?!k:!!filt[f])});
+  document.querySelectorAll(".chip").forEach(function(x){var f=x.dataset.f,y=x.dataset.y,on=y?!!syS[y]:f==="all"?!k:f==="N"?k==="N":!!k&&k.indexOf("N")<0;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});
 }
 function has(v,q){v=String(v||"").toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(function(w){return v.indexOf(w)>-1})}
 function stats(){
@@ -470,11 +478,11 @@ function render(){
     if(!dateOk(r)||!has(r.n+" "+(r.code||"")+" "+r.c+" "+(r.also||[]).join(" "),tx.fc)||!has(val(r,"version"),tx.fv)||!has(val(r,"remark"),tx.fr))return false;
     var hh=hay(r);return q.split(/\s+/).filter(Boolean).every(function(w){return hh.indexOf(w)>-1});
   });
-  var h="",sig=[q,Object.keys(agS).sort().join(),Object.keys(fdS).sort().join(),tx.fc,tx.fv,tx.fr].join("|")+"|"+Object.keys(filt).sort().join("");
+  var h="",sig=[q,Object.keys(agS).sort().join(),Object.keys(fdS).sort().join(),Object.keys(syS).sort().join(),tx.fc,tx.fv,tx.fr].join("|")+"|"+Object.keys(filt).sort().join("");
   if(sig!==lastSig){lastSig=sig;cap=200}
   regroup();rows=together(rows);
   $("cntn").textContent=num(rows.length)+(rows.length===1?" customer":" customers");
-  $("fclear").hidden=!(q||any(agS)||any(fdS)||tx.fc||tx.fv||tx.fr||Object.keys(filt).sort().join("")!=="ABCD");
+  $("fclear").hidden=!(q||any(agS)||any(fdS)||any(syS)||tx.fc||tx.fv||tx.fr||Object.keys(filt).sort().join("")!=="ABCD");
   var rest=rows.length-cap;rows=rows.slice(0,cap);
   rows.forEach(function(r,i){
     var x=REL[r.c],up=x&&i&&REL[rows[i-1].c]&&REL[rows[i-1].c].id===x.id,dn=x&&i+1<rows.length&&REL[rows[i+1].c]&&REL[rows[i+1].c].id===x.id;
@@ -611,8 +619,9 @@ function tipHtml(r){
 function setStatus(x){document.getElementById("status").textContent=x}
 document.getElementById("q").addEventListener("input",function(){clearTimeout(qT);qT=setTimeout(render,150)});
 document.querySelectorAll(".chip").forEach(function(b){b.addEventListener("click",function(){
-  var f=b.dataset.f;
-  if(f==="all"){filt={}}else{if(filt[f])delete filt[f];else filt[f]=1}
+  var f=b.dataset.f,y=b.dataset.y;
+  if(y){if(syS[y])delete syS[y];else syS[y]=1}
+  else filt=f==="all"?{}:f==="N"?{N:1}:{A:1,B:1,C:1,D:1};
   chipsOn();agentOpts();render();
 })});
 ["fc","fv","fr"].forEach(function(i){$(i).addEventListener("input",function(){clearTimeout(qT);qT=setTimeout(render,150)})});
@@ -644,7 +653,7 @@ $("popx").addEventListener("click",popClose);
 document.addEventListener("pointerdown",function(e){if(pk&&!e.target.closest("#pop")&&!e.target.closest(".ms"))popClose()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&pk){var b=pbtn;popClose();b.focus()}});
 $("fclear").addEventListener("click",function(){
-  filt={A:1,B:1,C:1,D:1};agS={};fdS={};["q","fc","fv","fr"].forEach(function(i){$(i).value=""});chipsOn();agentOpts();render();
+  filt={A:1,B:1,C:1,D:1};agS={};fdS={};syS={};["q","fc","fv","fr"].forEach(function(i){$(i).value=""});chipsOn();agentOpts();render();
 });
 document.getElementById("body").addEventListener("click",function(e){
   if(e.target.id==="morerows"){cap+=300;render();return}
@@ -858,6 +867,7 @@ function renderF(){
   $("fup").disabled=all||M.indexOf(fuM)<1;$("fun").disabled=all||M.indexOf(fuM)===M.length-1;
   fuR=all?M.filter(function(m){return m<=fuAdd(todayStr.slice(0,7),1)}).reduce(function(a,m){return a.concat(fuRows(m).filter(function(x){return x.s==="Pending"}))},[]):fuRows(fuM);
   var n={All:fuR.length};fuR.forEach(function(x){n[x.s]=(n[x.s]||0)+1});
+  $("futx").hidden=all||!canSave;
   $("fus").hidden=all;$("fus").innerHTML=["All","Pending","Success","Reject","NIL"].map(function(k){return '<button type="button" data-fs="'+k+'" aria-pressed="'+(fuS===k)+'"><b>'+(n[k]||0)+'</b>'+k+'</button>'}).join("");
   var q=$("fuq").value,L=fuR.filter(function(x){return (all||fuS==="All"||x.s===fuS)&&has([x.n,x.c,x.ag,x.r,x.w,x.q,x.L.map(function(y){return y.n}).join(" ")].join(" "),q)});
   $("fuc").textContent=fuErr||num(L.length)+(L.length===1?" customer":" customers");
@@ -871,7 +881,24 @@ function fuSave(id,ch){
   dbr.doc("follow/"+id).set(o).then(function(){$("fuc").textContent="Saved"}).catch(function(e){fuErr="Could not save ("+(e&&e.code||"error")+")";$("fuc").textContent=fuErr});
   return true;
 }
-function fuGo(m){fuM=m;fuCap=60;renderF()}
+/* text file for the chosen month: customers still pending whose quotation is not requested yet */
+function saveText(name,text){
+  var a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);return Promise.resolve();
+}
+var canSave=true;
+function fuAsk(){return fuRows(fuM).filter(function(x){return x.s==="Pending"&&(!x.r||/^request quotation$/i.test(x.r.trim()))})}
+function dmy(d){return d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4)}
+$("futx").addEventListener("click",function(){
+  var L=fuAsk(),left=fuRows(fuM).filter(function(x){return x.s==="Pending"}).length-L.length,m=$("futm");
+  if(!L.length){m.textContent="No customer needs a quotation request in this month.";return}
+  var t="Request quotation - "+mon(fuAdd(fuM,-1))+"\r\n"+L.length+(L.length===1?" customer":" customers")+"\r\n\r\n"+L.map(function(x,i){
+    var d=[];x.L.forEach(function(y){var v=y.due?dmy(y.due):mon(x.ym);if((!y.due||y.due.slice(0,7)<=x.ym)&&d.indexOf(v)<0)d.push(v)});
+    return (i+1)+". "+x.n.replace(/\s+/g," ").trim()+"\r\n   Expired date: "+(d.join(", ")||mon(x.ym));
+  }).join("\r\n\r\n")+"\r\n";
+  saveText("Request quotation "+mon(fuAdd(fuM,-1))+".txt",t).then(function(){m.textContent=L.length+" in the file."+(left?" "+left+" pending left out: the remark shows it is past this step or on hold.":"")}).catch(function(e){m.textContent="The file was not saved ("+(e&&e.code||"cancelled")+")."});
+});
+function fuGo(m){$("futm").textContent="";fuM=m;fuCap=60;renderF()}
 $("fum").addEventListener("change",function(){fuGo(this.value)});
 $("fup").addEventListener("click",function(){fuGo(fuAdd(fuM,-1))});
 $("fun").addEventListener("click",function(){fuGo(fuAdd(fuM,1))});
