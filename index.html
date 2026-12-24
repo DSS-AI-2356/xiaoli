@@ -233,7 +233,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
       </div>
       <p id="fmsg" role="status" style="margin:8px 0 0"></p>
     </div>
-    <p class="sub">The customer list changes straight away: Same customer becomes one row, Related company stands together, Keep separate stays as it is. To undo, choose again. Every choice is kept in the record at the bottom.</p>
+    <p class="sub">The customer list changes straight away: Same customer becomes one row, Related company goes into the details of the latest company (an old company that still has maintenance keeps its own row), Keep separate stays as it is. To undo, choose again. Every choice is kept in the record at the bottom.</p>
     <div class="box fr"><label for="who" style="font-size:14px;font-weight:600">Your name</label><input class="nin" id="who" maxlength="40" placeholder="Needed for the record" autocomplete="off"><span id="whomsg" class="miss" role="status"></span></div>
     <div id="nlist"></div>
     <div class="box"><h2>Record</h2><div id="nlog"></div></div>
@@ -372,7 +372,7 @@ function any(o){return Object.keys(o).length>0}
 function agentOk(r){if(!any(agS))return true;var P=people(r);return P.length?P.some(function(x){return !!agS[x.toLowerCase()]}):!!agS["(none)"]}
 function agentOpts(){
   var m={},full={},none=0;
-  D.forEach(function(r){var P=people(r),ok=gradeOk(r)?1:0;if(!P.length)none+=ok;if(ag(r))full[ag(r)]=1;
+  shown().forEach(function(r){var P=people(r),ok=gradeOk(r)?1:0;if(!P.length)none+=ok;if(ag(r))full[ag(r)]=1;
     P.forEach(function(a){var k=a.toLowerCase();if(!m[k])m[k]={a:a,n:0};m[k].n+=ok})});
   Object.keys(agS).forEach(function(k){if(k!=="(none)"&&!m[k])delete agS[k]});
   optA=Object.keys(m).sort().map(function(k){return {k:k,l:m[k].a,n:m[k].n}});optA.push({k:"(none)",l:"No agent",n:none});
@@ -397,7 +397,7 @@ function dateOk(r){
 }
 function dateOpts(){
   var c={},no=0,ov=0,now=todayStr.slice(0,7);
-  D.forEach(function(r){if(!gradeOk(r))return;var P=sysP(r),seen={};if(!P.length){no++;return}
+  shown().forEach(function(r){if(!gradeOk(r))return;var P=sysP(r),seen={};if(!P.length){no++;return}
     if(P.some(function(y){return y.due<todayStr}))ov++;
     P.forEach(function(y){var k=y.due.slice(0,7);if(k>=now&&!seen[k]){seen[k]=1;c[k]=(c[k]||0)+1}})});
   Object.keys(fdS).forEach(function(k){if(k!=="od"&&k!=="none"&&!c[k])c[k]=0});
@@ -409,9 +409,9 @@ function chipsOn(){
 }
 function has(v,q){v=String(v||"").toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(function(w){return v.indexOf(w)>-1})}
 function stats(){
-  var m=D.filter(function(r){return r.g!=="N"});
+  var D0=shown(),m=D0.filter(function(r){return r.g!=="N"});
   var tot=m.reduce(function(s,r){return s+(Number(r.fee)||0)},0);
-  var cnt=function(g){return D.filter(function(r){return eff(r)===g}).length};
+  var cnt=function(g){return D0.filter(function(r){return eff(r)===g}).length};
   var o=m.filter(od).length;
   document.getElementById("stats").innerHTML=
    '<div class="stat"><b>'+m.length+'</b><span>Maintenance customers</span></div>'+
@@ -419,7 +419,7 @@ function stats(){
    '<div class="stat"><b class="'+(o?"od":"")+'">'+o+'</b><span>Overdue renewals</span></div>'+
    '<div class="stat"><b>RM '+num(tot)+'</b><span>Annual maintenance value</span></div>';
 }
-function hay(r){var e=eff(r);return [r.n,r.code,r.c,(r.also||[]).join(" "),ag(r),e==="N"?"no maintenance none":"grade "+e,r.items,r.fee,r.fee?num(r.fee):"",(r.per||[]).join(" "),r.due,r.due?fmt(r.due):"",od(r)?"overdue":"",r.est?"est":"",r.last,r.last?fmt(r.last):"",r.note,val(r,"version"),val(r,"remark")].join(" ").toLowerCase()}
+function hay(r){var e=eff(r);return [r.n,r.code,r.c,(r.also||[]).join(" "),oldTxt(r),ag(r),e==="N"?"no maintenance none":"grade "+e,r.items,r.fee,r.fee?num(r.fee):"",(r.per||[]).join(" "),r.due,r.due?fmt(r.due):"",od(r)?"overdue":"",r.est?"est":"",r.last,r.last?fmt(r.last):"",r.note,val(r,"version"),val(r,"remark")].join(" ").toLowerCase()}
 function gradeCell(r){
   var e=eff(r),n=notes[r.c]||{},auto=r.g==="N"?"–":esc(r.g);
   if(!dbr)return '<span class="g g'+e+'">'+(e==="N"?"–":e)+(n.grade?"*":"")+'</span>';
@@ -492,9 +492,19 @@ function histOf(r){
   return {items:A,all:true};
 }
 /* companies marked Related on the names page stand together in the list */
-var REL={};
+/* an older related company whose maintenance has all ended is not a row of its own; its details are in the first company. Follow up still knows it */
+var REL={},HID={};
+function shown(){return D.filter(function(r){return !HID[r.c]})}
+function oldTxt(r){var x=REL[r.c];return x&&x.id===r.c?x.old.map(function(o){return o.n+" "+(o.code||o.c)}).join(" "):""}
+function oldInfo(r){
+  var x=REL[r.c];if(!x||x.id!==r.c)return "";
+  return x.old.filter(function(o){return HID[o.c]}).map(function(o){
+    var a=[ag(o)&&"Agent: "+ag(o),val(o,"version")&&"Version: "+val(o,"version"),val(o,"remark")&&"Remark: "+val(o,"remark")].filter(Boolean);
+    return '<div style="margin-top:6px"><b>'+esc(o.n)+'</b> · '+esc(o.code||o.c)+(a.length?'<br>'+a.map(esc).join('<br>'):'')+'</div>';
+  }).join("");
+}
 function regroup(){
-  var par={},miss={};REL={};
+  var par={},miss={};REL={};HID={};
   function top(c){while(par[c]!==c)c=par[c];return c}
   live().forEach(function(x){
     if(x.d.decision!=="related")return;var first=null,lost=[];
@@ -511,7 +521,8 @@ function regroup(){
   Object.keys(par).forEach(function(c){var t=top(c);(G[t]=G[t]||{m:[],x:[]}).m.push(c)});
   Object.keys(miss).forEach(function(c){var g=G[top(c)];g.x=g.x.concat(miss[c])});
   Object.keys(G).forEach(function(t){var g=G[t];g.m=g.m.filter(function(c){return by[c]});if(g.m.length+g.x.length<2)return;
-    g.m.forEach(function(c){REL[c]={id:t,old:g.m.filter(function(y){return y!==t}).map(function(y){return by[y]}),names:g.m.filter(function(y){return y!==c}).map(function(y){return by[y].n}).concat(g.x.map(function(y){return y+" (not in the list)"}))}})});
+    g.m.forEach(function(c){REL[c]={id:t,old:g.m.filter(function(y){return y!==t}).map(function(y){return by[y]}),names:g.m.filter(function(y){return y!==c}).map(function(y){return by[y].n}).concat(g.x.map(function(y){return y+" (not in the list)"}))}});
+    g.m.forEach(function(c){if(c!==t&&by[t]&&!by[c].wait&&(DUE[c]||"")<todayStr)HID[c]=1})});
 }
 /* the whole group moves up to where its first company is */
 function together(rows){
@@ -523,15 +534,15 @@ var cap=200,lastSig="",qT=null;
 function render(){
   var q=document.getElementById("q").value.toLowerCase();
   var tx={};["fc","fv","fr"].forEach(function(i){tx[i]=$(i).value;$(i).classList.toggle("on",!!tx[i].trim())});
-  var rows=D.filter(function(r){
+  var rows=shown().filter(function(r){
     if(!gradeOk(r))return false;
     if(!agentOk(r))return false;
-    if(!dateOk(r)||!has(r.n+" "+(r.code||"")+" "+r.c+" "+(r.also||[]).join(" "),tx.fc)||!has(val(r,"version"),tx.fv)||!has(val(r,"remark"),tx.fr))return false;
+    if(!dateOk(r)||!has(r.n+" "+(r.code||"")+" "+r.c+" "+(r.also||[]).join(" ")+" "+oldTxt(r),tx.fc)||!has(val(r,"version"),tx.fv)||!has(val(r,"remark"),tx.fr))return false;
     var hh=hay(r);return q.split(/\s+/).filter(Boolean).every(function(w){return hh.indexOf(w)>-1});
   });
   var h="",sig=[q,Object.keys(agS).sort().join(),Object.keys(fdS).sort().join(),Object.keys(syS).sort().join(),tx.fc,tx.fv,tx.fr].join("|")+"|"+Object.keys(filt).sort().join("");
   if(sig!==lastSig){lastSig=sig;cap=200}
-  regroup();rows=together(rows);
+  rows=together(rows);
   $("cntn").textContent=num(rows.length)+(rows.length===1?" customer":" customers");
   $("fclear").hidden=!(q||any(agS)||any(fdS)||any(syS)||tx.fc||tx.fv||tx.fr||Object.keys(filt).sort().join("")!=="ABCD");
   var rest=rows.length-cap;rows=rows.slice(0,cap);
@@ -545,7 +556,7 @@ function render(){
       '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?r.per.map(esc).join("<br>")+(od(r)?'<div class="od">Overdue</div>':''):(r.ask?'':'–'))+askCell(r)+'</td>'+
       '</tr>';
     if(open===r.c&&(r.note||r.last||r.hist||histOf(r).all)){
-      h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+'</td></tr>';
+      h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"||histOf(r).all?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+oldInfo(r)+'</td></tr>';
     }
   });
   if(rest>0)h+='<tr class="mr"><td colspan="6" class="empty"><button class="more" id="morerows">Show more customers ('+rest+' left)</button></td></tr>';
@@ -644,7 +655,7 @@ function askCell(r){
   if(!r.ask)return "";var dt=(notes[r.c]&&notes[r.c].dates)||{};
   return r.ask.map(function(n){return '<label class="ask">'+esc(n)+(dt[n]?" end date":" end date: please fill in")+'<input class="nin" type="date" min="2000-01-01" data-date="'+qa(n)+'" data-c="'+qa(r.c)+'" value="'+qa(dt[n]||"")+'"'+(dbr?"":" readonly")+'></label>'}).join("");
 }
-function draw(){calc();stats();agentOpts();render();custOpts();if(!namesEditing())renderNames()}
+function draw(){calc();regroup();stats();agentOpts();render();custOpts();if(!namesEditing())renderNames()}
 function saveNote(c,n){
   var ns=document.getElementById("nstat");ns.textContent="· saving notes…";
   dbr.doc("notes/"+c).set(n).then(function(){
@@ -684,7 +695,7 @@ function popState(){return pk==="g"?filt:pk==="a"?agS:fdS}
 function popList(){
   var st=popState(),q=$("popq").value.trim().toLowerCase(),L;
   if(pk==="n"){nmList(q);return}
-  if(pk==="g"){var n={};D.forEach(function(r){var e=eff(r);n[e]=(n[e]||0)+1});L=["A","B","C","D","N"].map(function(k){return {k:k,l:k==="N"?"No maintenance":k,n:n[k]||0}})}
+  if(pk==="g"){var n={};shown().forEach(function(r){var e=eff(r);n[e]=(n[e]||0)+1});L=["A","B","C","D","N"].map(function(k){return {k:k,l:k==="N"?"No maintenance":k,n:n[k]||0}})}
   else L=pk==="a"?optA:optD;
   $("popl").innerHTML=L.filter(function(o){return !q||o.l.toLowerCase().indexOf(q)>-1}).map(function(o){return '<label><input type="checkbox" value="'+qa(o.k)+'"'+(st[o.k]?" checked":"")+'><span>'+esc(o.l)+'</span><i>'+num(o.n)+'</i></label>'}).join("")||'<div class="empty">Nothing found</div>';
 }
@@ -793,7 +804,7 @@ document.addEventListener("pointerdown",function(){pdown=true},true);
 ["pointerup","pointercancel"].forEach(function(k){document.addEventListener(k,function(){setTimeout(function(){pdown=false;if(npend&&!namesEditing()){npend=false;renderNames()}},60)},true)});
 var DN={same:"Same customer",separate:"Keep separate",related:"Related company","":"Not chosen"};
 function stateOf(d,held){
-  if(d.decision==="related")return "Shown together";if(d.decision==="separate")return "Kept separate";
+  if(d.decision==="related")return "Shown with the latest company";if(d.decision==="separate")return "Kept separate";
   var k=(d.names||[]).filter(function(n){return String(n).trim()&&findC(n)}).length;
   return k>1||held?"One row in the list":"Other name is not in the list, nothing to join";
 }
@@ -1205,7 +1216,7 @@ try{
     db.collection("names").onSnapshot(function(snap){
       nLoaded=true;nErr="";N=snap.docs.map(function(d){return {id:d.id,d:d.data()}});
       if(namesEditing())npend=true;else renderNames();
-      if(editing())pend=true;else{calc();stats();agentOpts();render()}
+      if(editing())pend=true;else{calc();regroup();stats();agentOpts();render()}
     },function(e){nErr="Could not load the names ("+(e&&e.code||"error")+")";renderNames()});
     db.collection("notes").onSnapshot(function(snap){
       var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});notes=m;
