@@ -28,7 +28,7 @@ input[type=search]{flex:1 1 220px;padding:10px 12px;border:1px solid var(--line)
 .chip{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:999px;cursor:pointer;font-size:13px}
 .pn{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:600;line-height:1.5;white-space:nowrap;background:var(--nbg);color:var(--n)}
 .pn.p-ac{background:linear-gradient(90deg,#79CE67,#C2DD6C);color:#0e3a1a}.pn.p-sa{background:linear-gradient(90deg,#5B2A86,#C724B1);color:#fff}.pn.p-sp{background:linear-gradient(90deg,#CA2851 65%,#FF6766);color:#fff}.pn.p-ft{background:linear-gradient(90deg,#F88F22,#FBB931);color:#3a1a00}.pn.p-sl{background:linear-gradient(90deg,#111111,#4A4A4A);color:#fff}
-.pl{margin:2px 0}.pg{border-left:4px solid var(--line);padding:1px 0 1px 9px;margin:6px 0}.pg.p-ac{border-color:#30B155}.pg.p-sa{border-color:#C724B1}.pg.p-sp{border-color:#FF6766}.pg.p-ft{border-color:#EA6113}.pg.p-sl{border-color:#4A4A4A}
+.pl{margin:2px 0}@media(min-width:1000px){td.due .pl{white-space:nowrap}}td.due .pl .od{font-size:12px;margin-left:3px}.pg{border-left:4px solid var(--line);padding:1px 0 1px 9px;margin:6px 0}.pg.p-ac{border-color:#30B155}.pg.p-sa{border-color:#C724B1}.pg.p-sp{border-color:#FF6766}.pg.p-ft{border-color:#EA6113}.pg.p-sl{border-color:#4A4A4A}
 .vf .pn{margin-bottom:2px}
 .chip[data-y]::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.chip[data-y=AutoCount]::before{background:#30B155}.chip[data-y="SQL Payroll"]::before{background:#CA2851}.chip[data-y=FingerTec]::before{background:#F88F22}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}.chip.on[data-y]::before{box-shadow:0 0 0 2px #fff}
@@ -576,7 +576,7 @@ function render(){
       '<td class="ca" data-l="Agent">'+inCell(r,"agent","","Agent")+'</td>'+
       '<td class="cv" data-l="Version">'+verCell(r)+'</td>'+
       '<td class="cr" data-l="Remark">'+inCell(r,"remark","rm","Remark")+'</td>'+
-      '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?prods(r).map(function(y){return '<div class="pl">'+pill(y.n)+' '+esc(fmt(y.due)+(y.est?" (est.)":""))+'</div>'}).join("")+(od(r)?'<div class="od">Overdue</div>':''):(r.ask?'':'–'))+askCell(r)+'</td>'+
+      '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?prods(r).map(function(y){return '<div class="pl">'+pill(y.n)+' '+esc(fmt(y.due)+(y.est?" (est.)":""))+(y.due&&y.due<todayStr?' <span class="od">Overdue</span>':'')+'</div>'}).join(""):(r.ask?'':'–'))+askCell(r)+'</td>'+
       '</tr>';
     if(open===r.c&&(r.note||r.last||r.hist||histOf(r).all)){
       h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"||histOf(r).all?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+'</td></tr>';
