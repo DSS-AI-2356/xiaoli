@@ -26,7 +26,12 @@ h1{font-size:22px;margin:0 0 2px;color:var(--accent)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 input[type=search]{flex:1 1 220px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:15px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:999px;cursor:pointer;font-size:13px}
-.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pn{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:600;line-height:1.5;white-space:nowrap;background:var(--nbg);color:var(--n)}
+.pn.p-ac{background:linear-gradient(90deg,#79CE67,#C2DD6C);color:#0e3a1a}.pn.p-sa{background:linear-gradient(90deg,#5B2A86,#C724B1);color:#fff}.pn.p-sp{background:linear-gradient(90deg,#CA2851 65%,#FF6766);color:#fff}.pn.p-ft{background:linear-gradient(90deg,#F88F22,#FBB931);color:#3a1a00}.pn.p-sl{background:linear-gradient(90deg,#111111,#4A4A4A);color:#fff}
+.pl{margin:2px 0}.pg{border-left:4px solid var(--line);padding:1px 0 1px 9px;margin:6px 0}.pg.p-ac{border-color:#30B155}.pg.p-sa{border-color:#C724B1}.pg.p-sp{border-color:#FF6766}.pg.p-ft{border-color:#EA6113}.pg.p-sl{border-color:#4A4A4A}
+.vf .pn{margin-bottom:2px}
+.chip[data-y]::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.chip[data-y=AutoCount]::before{background:#30B155}.chip[data-y="SQL Payroll"]::before{background:#CA2851}.chip[data-y=FingerTec]::before{background:#F88F22}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}.chip.on[data-y]::before{box-shadow:0 0 0 2px #fff}
 .sep{width:1px;background:var(--line);margin:4px 2px}
 .asel{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;max-width:240px}
 .asel.on{border-color:var(--accent);color:var(--accent);font-weight:600}
@@ -352,10 +357,13 @@ function num(n){return Number(n||0).toLocaleString("en-MY")}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function qa(v){return esc(v).replace(/"/g,"&quot;")}
 function p2(n){return ("0"+n).slice(-2)}
+/* each product has its own colour */
+function pcls(n){return ({"AutoCount":"p-ac","SQL Accounting":"p-sa","SQL Payroll":"p-sp","FingerTec":"p-ft"})[n]||(/^ServerLink/.test(n)?"p-sl":"p-0")}
+function pill(n){return '<span class="pn '+pcls(n)+'">'+esc(n)+'</span>'}
 function feeHtml(r){if(r.g==="N")return"";var f=r.fees;
  if(!f||!f.length)return "";
  var t=0,h='<div style="margin-bottom:6px"><b>Yearly amount (RM)</b>';
- f.forEach(function(x){t+=Number(x.v)||0;h+='<div>'+esc(x.n)+': '+num(x.v)+'</div>'});
+ f.forEach(function(x){t+=Number(x.v)||0;h+='<div class="pl">'+pill(x.n)+' '+num(x.v)+'</div>'});
  if(f.length>1)h+='<div><b>Total: '+num(t)+'</b></div>';
  return h+'</div>'}
 var filt={A:1,B:1,C:1,D:1},agS={},fdS={},open=null,notes={},dbr=null,pend=false;
@@ -448,7 +456,7 @@ function verParts(r){
 }
 function verCell(r){
   var p=verParts(r);if(p.S.length<2)return inCell(r,"version","","Version")+verLog(r);
-  function box(k,l,v,un){return '<label class="vf'+(un?" un":"")+'">'+esc(l)+'<input class="nin" data-v="'+qa(k)+'" data-c="'+qa(r.c)+'" maxlength="140" placeholder="Version" title="'+qa(v)+'" value="'+qa(v)+'"'+(dbr?'':' readonly')+'></label>'}
+  function box(k,l,v,un){return '<label class="vf'+(un?" un":"")+'">'+(k?pill(l):esc(l))+'<input class="nin" data-v="'+qa(k)+'" data-c="'+qa(r.c)+'" maxlength="140" placeholder="Version" title="'+qa(v)+'" value="'+qa(v)+'"'+(dbr?'':' readonly')+'></label>'}
   return p.S.map(function(n){return box(n,n,p.V[n]||"")}).join("")+(p.rest?box("","Which system?",p.rest,true):"")+verLog(r);
 }
 var VLO={};
@@ -467,7 +475,7 @@ function verLines(r){
 }
 function verLog(r){
   var L=verLines(r);if(!L.length)return "";
-  return '<details class="vl" data-vl="'+qa(r.c)+'"'+(VLO[r.c]?" open":"")+'><summary>Version record ('+L.length+')</summary>'+L.map(function(x){return (x.h?'<div><b>'+esc(x.h)+'</b></div>':'')+'<div>'+esc(x.t)+'</div>'}).join("")+'</details>';
+  return '<details class="vl" data-vl="'+qa(r.c)+'"'+(VLO[r.c]?" open":"")+'><summary>Version record ('+L.length+')</summary>'+L.map(function(x){return (x.h?'<div>'+pill(x.h)+'</div>':'')+'<div>'+esc(x.t)+'</div>'}).join("")+'</details>';
 }
 function inCell(r,f,cls,ph){
   var v=val(r,f);
@@ -500,13 +508,6 @@ function histOf(r){
 var REL={},HID={};
 function shown(){return D.filter(function(r){return !HID[r.c]})}
 function oldTxt(r){var x=REL[r.c];return x&&x.id===r.c?x.old.map(function(o){return o.n+" "+(o.code||o.c)}).join(" "):""}
-function oldInfo(r){
-  var x=REL[r.c];if(!x||x.id!==r.c)return "";
-  return x.old.filter(function(o){return HID[o.c]}).map(function(o){
-    var a=[ag(o)&&"Agent: "+ag(o),val(o,"version")&&"Version: "+val(o,"version"),val(o,"remark")&&"Remark: "+val(o,"remark")].filter(Boolean);
-    return '<div style="margin-top:6px"><b>'+esc(o.n)+'</b> · '+esc(o.code||o.c)+(a.length?'<br>'+a.map(esc).join('<br>'):'')+'</div>';
-  }).join("");
-}
 function regroup(){
   var par={},miss={};REL={};HID={};
   function top(c){while(par[c]!==c)c=par[c];return c}
@@ -557,10 +558,10 @@ function render(){
       '<td class="ca" data-l="Agent">'+inCell(r,"agent","","Agent")+'</td>'+
       '<td class="cv" data-l="Version">'+verCell(r)+'</td>'+
       '<td class="cr" data-l="Remark">'+inCell(r,"remark","rm","Remark")+'</td>'+
-      '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?r.per.map(esc).join("<br>")+(od(r)?'<div class="od">Overdue</div>':''):(r.ask?'':'–'))+askCell(r)+'</td>'+
+      '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?prods(r).map(function(y){return '<div class="pl">'+pill(y.n)+' '+esc(fmt(y.due)+(y.est?" (est.)":""))+'</div>'}).join("")+(od(r)?'<div class="od">Overdue</div>':''):(r.ask?'':'–'))+askCell(r)+'</td>'+
       '</tr>';
     if(open===r.c&&(r.note||r.last||r.hist||histOf(r).all)){
-      h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"||histOf(r).all?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+oldInfo(r)+'</td></tr>';
+      h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"||histOf(r).all?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+'</td></tr>';
     }
   });
   if(rest>0)h+='<tr class="mr"><td colspan="6" class="empty"><button class="more" id="morerows">Show more customers ('+rest+' left)</button></td></tr>';
@@ -676,7 +677,7 @@ function tipHtml(r){
     hs.items.forEach(function(it){
       var real=it.rows.filter(function(x){return !isGap(x)}).length,shown=more[r.c]||hs.all?it.rows:lastReal(it.rows,3);
       if(real>3&&!hs.all)hasMore=true;
-      h+='<div class="m">'+esc(it.n)+'</div>'+shown.map(function(x){return isGap(x)?'<div class="miss">• '+esc(x.slice(1))+'</div>':'<div>• '+esc(x)+'</div>'}).join("");
+      h+='<div class="pg '+pcls(it.n)+'"><div>'+pill(it.n)+'</div>'+shown.map(function(x){return isGap(x)?'<div class="miss">• '+esc(x.slice(1))+'</div>':'<div>• '+esc(x)+'</div>'}).join("")+'</div>';
     });
     if(hasMore)h+='<button class="more" data-more="'+qa(r.c)+'">'+(more[r.c]?'Show less':'Show more')+'</button>';
   }else if(r.last){h+='<div>• Invoiced '+esc(fmt(r.last))+' · no earlier renewals on record</div>'}
@@ -959,7 +960,7 @@ function fuRemark(v){
 }
 function fuCard(x){
   var id=qa(x.id),ro=dbr?"":" readonly";
-  return '<div class="fcd" data-id="'+id+'"><h3>'+esc(x.n)+'</h3><p>'+x.L.map(function(y){return esc(y.n)+(y.due?(y.due.slice(0,7)>x.ym?' · now to '+fmt(y.due):' · ends '+fmt(y.due)):' · '+mon(x.ym))+(y.v?' · RM '+num(y.v):'')}).join("<br>")+'</p>'+
+  return '<div class="fcd" data-id="'+id+'"><h3>'+esc(x.n)+'</h3><p>'+x.L.map(function(y){return pill(y.n)+(y.due?(y.due.slice(0,7)>x.ym?' · now to '+fmt(y.due):' · ends '+fmt(y.due)):' · '+mon(x.ym))+(y.v?' · RM '+num(y.v):'')}).join("<br>")+'</p>'+
     '<p>'+(x.ag?'Agent: '+esc(x.ag):'')+'</p>'+
     (x.auto?'<p><span class="tag ok">Renewed in the customer list</span></p>':x.behind?'<p><span class="tag">End date not updated yet</span></p>':'')+
     '<div class="fst" role="group" aria-label="Status">'+["Pending","Success","Reject","NIL"].map(function(s){return '<button type="button" class="'+s+'" data-s="'+s+'"'+(dbr?"":" disabled")+' aria-pressed="'+(x.s===s)+'">'+s+'</button>'}).join("")+'</div>'+
