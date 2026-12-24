@@ -390,7 +390,7 @@ function dateOpts(){
 }
 function chipsOn(){
   var k=Object.keys(filt).sort().join("");
-  document.querySelectorAll(".chip").forEach(function(x){var f=x.dataset.f,y=x.dataset.y,on=y?!!syS[y]:f==="all"?!k:f==="N"?k==="N":!!k&&k.indexOf("N")<0;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});
+  document.querySelectorAll(".chip").forEach(function(x){var f=x.dataset.f,y=x.dataset.y,on=y?!!syS[y]:any(syS)?false:f==="all"?!k:f==="N"?k==="N":!!k&&k.indexOf("N")<0;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on)});
 }
 function has(v,q){v=String(v||"").toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(function(w){return v.indexOf(w)>-1})}
 function stats(){
@@ -620,8 +620,9 @@ function setStatus(x){document.getElementById("status").textContent=x}
 document.getElementById("q").addEventListener("input",function(){clearTimeout(qT);qT=setTimeout(render,150)});
 document.querySelectorAll(".chip").forEach(function(b){b.addEventListener("click",function(){
   var f=b.dataset.f,y=b.dataset.y;
-  if(y){if(syS[y])delete syS[y];else syS[y]=1}
-  else filt=f==="all"?{}:f==="N"?{N:1}:{A:1,B:1,C:1,D:1};
+  /* these buttons work like tabs: one press shows that group and leaves the others */
+  if(y){var was=syS[y];syS={};if(!was)syS[y]=1;filt={A:1,B:1,C:1,D:1}}
+  else{syS={};filt=f==="all"?{}:f==="N"?{N:1}:{A:1,B:1,C:1,D:1}}
   chipsOn();agentOpts();render();
 })});
 ["fc","fv","fr"].forEach(function(i){$(i).addEventListener("input",function(){clearTimeout(qT);qT=setTimeout(render,150)})});
