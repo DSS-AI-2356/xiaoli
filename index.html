@@ -142,6 +142,11 @@ tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px s
 .fm .btn{min-width:44px;min-height:44px}
 .fs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .fs button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:12px;padding:8px 4px;font:inherit;font-size:12px;cursor:pointer}
+#ride{position:fixed;left:0;right:0;top:36%;height:134px;z-index:60;overflow:hidden;pointer-events:none;background:linear-gradient(#e9f6fd,#cfe9f8 78%,#56657a 78%);border-block:1px solid var(--line);box-shadow:0 8px 30px rgba(10,40,80,.25)}
+#ride[hidden]{display:none}#ride::after{content:"";position:absolute;left:0;right:0;bottom:12px;height:3px;background:repeating-linear-gradient(90deg,#fff 0 26px,transparent 26px 52px)}
+.rdr{position:absolute;left:0;top:7px;width:150px;z-index:1;will-change:transform}.rdr svg{display:block;overflow:visible}
+@media (prefers-reduced-motion:no-preference){.whl{animation:whl .45s linear infinite}.bod{animation:bod .28s ease-in-out infinite alternate}.puff{animation:puff .5s linear infinite}}
+@keyframes whl{to{transform:rotate(360deg)}}@keyframes bod{to{transform:translateY(-2px)}}@keyframes puff{from{opacity:.9;transform:translateX(4px)}to{opacity:.1;transform:translateX(-14px)}}
 .fs b{display:block;font-size:20px;color:var(--text)}
 .fs button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
 .fcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:10px}
@@ -234,12 +239,13 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <section id="pg-f" hidden>
     <p class="sub">Quotation follow up, by the month the quotation is requested: one month before the maintenance ends. Customers come from the list by themselves, and turn to Success when the end date is renewed.</p>
     <div class="fm"><button class="btn" type="button" id="fup" aria-label="Previous month">‹</button><select id="fum" aria-label="Quotation month"></select><button class="btn" type="button" id="fun" aria-label="Next month">›</button></div>
-    <div class="fr" style="margin-bottom:12px"><button class="btn go" type="button" id="futx" hidden>Request quotation list (text file)</button><span id="futm" class="why" role="status" style="margin:0"></span></div>
+    <div class="fr" style="margin-bottom:12px"><button class="btn go" type="button" id="futx" hidden>Request quotation list (text file)</button><button class="btn go" type="button" id="fur">Refresh</button><span id="furm" class="why" role="status" style="margin:0"></span><span id="futm" class="why" role="status" style="margin:0"></span></div>
     <div class="fs" id="fus"></div>
     <div class="tools"><input type="search" id="fuq" placeholder="Search name, agent, remark…" aria-label="Search follow up"></div>
     <p class="sub" id="fuc" role="status" style="margin:0 0 8px"></p>
     <datalist id="ful"><option value="Request quotation"><option value="Waiting quotation approve"><option value="Quotation send"><option value="Quotation send - DAIT"><option value="Quotation send - DP"><option value="Done payment"><option value="Already sign yearly"><option value="Temporary no sign"><option value="Not yet start use"><option value="Upload to cloud"><option value="Change dealer"><option value="Company closed"></datalist>
     <div class="fcs" id="fub"></div>
+    <div id="ride" hidden aria-hidden="true"><div class="rdr"><svg viewBox="0 0 150 112" width="150" height="112" aria-hidden="true"><g class="puff" fill="#9aa9bb"><circle cx="8" cy="86" r="5"/><circle cx="-4" cy="80" r="7" opacity=".6"/><circle cx="-20" cy="76" r="9" opacity=".3"/></g><g fill="none" stroke="#22303f" stroke-width="6"><g class="whl" style="transform-origin:36px 88px"><circle cx="36" cy="88" r="17"/><path d="M36 73v30M21 88h30" stroke="#8b98a8" stroke-width="2"/></g><g class="whl" style="transform-origin:116px 88px"><circle cx="116" cy="88" r="17"/><path d="M116 73v30M101 88h30" stroke="#8b98a8" stroke-width="2"/></g></g><g class="bod"><path d="M116 88L101 48" stroke="#5a6878" stroke-width="5" stroke-linecap="round"/><path d="M103 50L92 44" stroke="#22303f" stroke-width="5" stroke-linecap="round"/><path d="M18 74Q22 60 44 61L70 63Q76 78 88 78L99 52L108 56Q108 88 84 90L52 90Q50 74 34 73Z" fill="#0b7f75"/><rect x="38" y="55" width="36" height="8" rx="4" fill="#22303f"/><circle cx="108" cy="55" r="5" fill="#ffd34d"/><rect x="8" y="34" width="28" height="26" rx="4" fill="#f08a24"/><path d="M8 43h28" stroke="#fff" stroke-width="3"/><path d="M56 56L78 62L74 82H84" fill="none" stroke="#2b3f63" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 56L64 30" stroke="#1459d9" stroke-width="17" stroke-linecap="round"/><path d="M65 33L78 46L93 44" fill="none" stroke="#3d7bf0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="94" cy="44" r="4" fill="#f2c39b"/><circle cx="70" cy="13" r="10" fill="#f2c39b"/><path d="M57 15Q56 -1 71 0Q83 1 83 11L70 11Q68 18 62 21Q57 20 57 15Z" fill="#c0392b"/><circle cx="76" cy="14" r="1.6" fill="#22303f"/><path d="M73 19q3 1 5-1" stroke="#22303f" stroke-width="1.5" fill="none"/></g></svg></div></div>
     <div style="text-align:center"><button class="more" type="button" id="fux" hidden></button></div>
   </section>
   <datalist id="cl"></datalist>
@@ -825,6 +831,11 @@ function fuEdit(){var a=document.activeElement;return !!(a&&a.closest&&a.closest
 function fuAdd(ym,k){var i=+ym.slice(0,4)*12+(+ym.slice(5))-1+k;return Math.floor(i/12)+"-"+p2(i%12+1)}
 /* a chosen remark puts the customer under its status */
 function fuCls(v){v=String(v||"").trim();return /^(request quotation|waiting quotation|quotation send)/i.test(v)?"Pending":/^(done payment|already sign)/i.test(v)?"Success":/^reject/i.test(v)?"Reject":""}
+/* a customer whose status was just changed stays where it is until Refresh is pressed */
+var HOLD={},fuW=0,fuBad=false,fuRide=false;
+function vs(x){return HOLD[x.id]||x.s}
+function fuOne(id){return fuRows(id.slice(0,7)).filter(function(z){return z.id===id})[0]}
+function fuRl(){var k=Object.keys(HOLD).length;$("fur").textContent="Refresh"+(k?" ("+k+")":"")}
 /* one row for each customer of one month */
 function fuRows(ym){
   var by={},out=[],seen={};D.forEach(function(r){by[r.c]=r});
@@ -848,7 +859,7 @@ function fuMonths(){
   var a=Object.keys(FB).concat([fuAdd(todayStr.slice(0,7),7)]).sort(),L=[],m=a[0]<FS0?a[0]:FS0,z=a[a.length-1];
   while(m<=z){L.push(m);m=fuAdd(m,1)}return L;
 }
-var FUR=["Request quotation","Waiting quotation approve","Quotation send","Done payment","Already sign yearly"];
+var FUR=["Request quotation","Waiting quotation approve","Quotation send","Already sign yearly","Done payment"];
 /* a remark that is not one of the choices stays on its card as an extra choice */
 function fuRemark(v){
   var L=!v||FUR.indexOf(v)>-1?FUR:[v].concat(FUR);
@@ -870,11 +881,11 @@ function renderF(){
   var M=fuMonths(),all=fuM==="all";if(!all&&M.indexOf(fuM)<0)M.push(fuM);
   $("fum").innerHTML='<option value="all">All months, still pending</option>'+M.map(function(m){return '<option value="'+m+'">'+mon(fuAdd(m,-1))+' · '+esc((FB[m]&&FB[m].by)||["Sharon","Ying","GJ","Teoh"][(+m.slice(5)-1)%4])+' (ends '+mon(m)+')'+'</option>'}).join("");$("fum").value=fuM;
   $("fup").disabled=all||M.indexOf(fuM)<1;$("fun").disabled=all||M.indexOf(fuM)===M.length-1;
-  fuR=all?M.filter(function(m){return m<=fuAdd(todayStr.slice(0,7),1)}).reduce(function(a,m){return a.concat(fuRows(m).filter(function(x){return x.s==="Pending"}))},[]):fuRows(fuM);
-  var n={All:fuR.length};fuR.forEach(function(x){n[x.s]=(n[x.s]||0)+1});
+  fuR=all?M.filter(function(m){return m<=fuAdd(todayStr.slice(0,7),1)}).reduce(function(a,m){return a.concat(fuRows(m).filter(function(x){return vs(x)==="Pending"}))},[]):fuRows(fuM);fuRl();
+  var n={All:fuR.length};fuR.forEach(function(x){var k=vs(x);n[k]=(n[k]||0)+1});
   $("futx").hidden=all||!canSave;
   $("fus").hidden=all;$("fus").innerHTML=["All","Pending","Success","Reject","NIL"].map(function(k){return '<button type="button" data-fs="'+k+'" aria-pressed="'+(fuS===k)+'"><b>'+(n[k]||0)+'</b>'+k+'</button>'}).join("");
-  var q=$("fuq").value,L=fuR.filter(function(x){return (all||fuS==="All"||x.s===fuS)&&has([x.n,x.c,x.ag,x.r,x.w,x.L.map(function(y){return y.n}).join(" ")].join(" "),q)});
+  var q=$("fuq").value,L=fuR.filter(function(x){return (all||fuS==="All"||vs(x)===fuS)&&has([x.n,x.c,x.ag,x.r,x.w,x.L.map(function(y){return y.n}).join(" ")].join(" "),q)});
   $("fuc").textContent=fuErr||num(L.length)+(L.length===1?" customer":" customers");
   var last="";$("fub").innerHTML=L.slice(0,fuCap).map(function(x){var h=all&&x.ym!==last?'<h2 style="grid-column:1/-1;font-size:16px;margin:8px 0 0">'+mon(fuAdd(x.ym,-1))+' (ends '+mon(x.ym)+')</h2>':"";last=x.ym;return h+fuCard(x)}).join("")||'<div class="empty">Nothing here.</div>';
   $("fux").hidden=L.length<=fuCap;$("fux").textContent="Show more ("+(L.length-fuCap)+" left)";
@@ -882,8 +893,9 @@ function renderF(){
 function fuSave(id,ch){
   if(!dbr){$("nstat").textContent="· not connected, not saved";return false}
   var x=fuR.filter(function(y){return y.id===id})[0],o=Object.assign({},FE[id]||{},ch,{c:id.slice(8),ym:id.slice(0,7),at:new Date().toISOString()});
-  if(x)o.n=x.n;FE[id]=o;$("fuc").textContent="Saving…";
-  dbr.doc("follow/"+id).set(o).then(function(){$("fuc").textContent="Saved"}).catch(function(e){fuErr="Could not save ("+(e&&e.code||"error")+")";$("fuc").textContent=fuErr});
+  if(x)o.n=x.n;var was=fuOne(id),now;FE[id]=o;now=fuOne(id);
+  if(was&&now&&was.s!==now.s&&!HOLD[id])HOLD[id]=was.s;if(now&&HOLD[id]===now.s)delete HOLD[id];fuRl();$("furm").textContent="";fuW++;$("fuc").textContent="Saving…";
+  dbr.doc("follow/"+id).set(o).then(function(){fuW--;$("fuc").textContent="Saved"}).catch(function(e){fuW--;fuBad=true;fuErr="Could not save ("+(e&&e.code||"error")+")";$("fuc").textContent=fuErr});
   return true;
 }
 /* text file for the chosen month: every customer still pending, whatever the remark */
@@ -909,7 +921,22 @@ $("futx").addEventListener("click",function(){
   }).join("\r\n\r\n\r\n")+"\r\n";
   saveText("Request quotation "+mon(fuAdd(fuM,-1))+".txt",t).then(function(){m.textContent=L.length+" pending customers in the file."}).catch(function(e){m.textContent="The file was not saved ("+(e&&e.code||"cancelled")+")."});
 });
-function fuGo(m){$("futm").textContent="";fuM=m;fuCap=60;renderF()}
+/* Refresh: the rider crosses the page, again if something is still saving, then the customers move */
+$("fur").addEventListener("click",function(){
+  if(fuRide)return;fuRide=true;var b=$("fur"),m=$("furm"),t=$("ride"),k=t.firstElementChild,k0=Object.keys(HOLD).length,n=0,calm=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  b.disabled=true;m.textContent="Refreshing…";t.hidden=false;
+  function end(){
+    t.hidden=true;b.disabled=false;fuRide=false;
+    if(fuBad||fuW>0){m.textContent=fuBad?"Not saved. Please choose again.":"Still saving. Please press Refresh again.";fuBad=false;return}
+    HOLD={};fuErr="";renderF();fuRl();m.textContent="Done."+(k0?" "+k0+(k0===1?" customer":" customers")+" moved.":"");
+  }
+  function go(){
+    n++;var w=t.clientWidth,a=k.animate(calm?[{transform:"translateX("+(w/2-75)+"px)",opacity:0},{transform:"translateX("+(w/2-75)+"px)",opacity:1,offset:.3},{transform:"translateX("+(w/2-75)+"px)",opacity:1}]:[{transform:"translateX(-190px)"},{transform:"translateX("+(w+40)+"px)"}],{duration:calm?1200:2200,easing:"linear",fill:"both"});
+    a.onfinish=function(){if(fuW>0&&!fuBad&&n<8)go();else{a.cancel();end()}};
+  }
+  go();
+});
+function fuGo(m){$("furm").textContent="";$("futm").textContent="";fuM=m;fuCap=60;renderF()}
 $("fum").addEventListener("change",function(){fuGo(this.value)});
 $("fup").addEventListener("click",function(){fuGo(fuAdd(fuM,-1))});
 $("fun").addEventListener("click",function(){fuGo(fuAdd(fuM,1))});
@@ -924,7 +951,7 @@ $("fub").addEventListener("change",function(e){var k=e.target.dataset.k,ch={};if
   if(e.target.value==="__other"&&e.target.tagName==="SELECT"){var ip=document.createElement("input");ip.className="nin";ip.maxLength=300;ip.dataset.k=k;ip.placeholder="Type the remark";e.target.replaceWith(ip);ip.focus();return}
   ch[k]=e.target.value.trim();var bx=e.target.closest("[data-id]"),id=bx.dataset.id,rs=k==="remark"?fuCls(ch[k]):"";if(rs)ch.status="";
   if(!fuSave(id,ch)||!rs)return;
-  var y=fuRows(id.slice(0,7)).filter(function(z){return z.id===id})[0];if(y)bx.querySelectorAll("[data-s]").forEach(function(z){z.setAttribute("aria-pressed",z.dataset.s===y.s)});
+  var y=fuOne(id);if(y)bx.querySelectorAll("[data-s]").forEach(function(z){z.setAttribute("aria-pressed",z.dataset.s===y.s)});
   e.target.blur();clearTimeout(fuT);fuT=setTimeout(renderF,900)});
 $("fub").addEventListener("focusout",function(){setTimeout(function(){if(fuPend&&!fuEdit()&&!pdown){fuPend=false;renderF()}},300)});
 /* a redraw between press and release would swallow the click */
