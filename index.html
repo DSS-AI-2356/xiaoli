@@ -448,9 +448,22 @@ function verCell(r){
   return p.S.map(function(n){return box(n,n,p.V[n]||"")}).join("")+(p.rest?box("","Which system?",p.rest,true):"")+verLog(r);
 }
 var VLO={};
+/* one line for each version: version, date, name; oldest first. The date typed with the version is used, else the day it was typed */
+function verLines(r){
+  var by={},ks=[],out=[];
+  ((notes[r.c]&&notes[r.c].vlog)||[]).forEach(function(e){
+    var k=e.k||"",d=new Date(e.t),L=by[k];if(!L){L=by[k]=[];ks.push(k);if(e.from)L.push({v:e.from,d:"",b:""})}
+    if(e.to)L.push({v:e.to,d:p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear(),b:e.by||""});
+  });
+  ks.forEach(function(k){
+    var L=by[k].filter(function(x,i,a){return !a.slice(i+1).some(function(y){return y.v.toLowerCase()===x.v.toLowerCase()})});
+    L.forEach(function(x,i){out.push({h:!i&&ks.length>1&&k?k:"",t:x.v+(x.d&&!/\d{1,2}\/\d{1,2}\/\d{2,4}/.test(x.v)?" "+x.d:"")+(x.b?" "+x.b:"")})});
+  });
+  return out;
+}
 function verLog(r){
-  var L=((notes[r.c]&&notes[r.c].vlog)||[]).slice().reverse();if(!L.length)return "";
-  return '<details class="vl" data-vl="'+qa(r.c)+'"'+(VLO[r.c]?" open":"")+'><summary>Version record ('+L.length+')</summary>'+L.map(function(e){return '<div>• '+esc(fmtTime(e.t))+' · '+esc(e.by||"No name")+' · '+(e.k?esc(e.k)+': ':'')+esc(e.from||"–")+' → '+esc(e.to||"–")+'</div>'}).join("")+'</details>';
+  var L=verLines(r);if(!L.length)return "";
+  return '<details class="vl" data-vl="'+qa(r.c)+'"'+(VLO[r.c]?" open":"")+'><summary>Version record ('+L.length+')</summary>'+L.map(function(x){return (x.h?'<div><b>'+esc(x.h)+'</b></div>':'')+'<div>'+esc(x.t)+'</div>'}).join("")+'</details>';
 }
 function inCell(r,f,cls,ph){
   var v=val(r,f);
