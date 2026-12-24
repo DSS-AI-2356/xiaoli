@@ -59,7 +59,8 @@ td.due{cursor:help}
 .nin.rm{min-width:140px}
 th:nth-child(1){width:78px}
 th:nth-child(3){width:12%}
-th:nth-child(4){width:9%}
+th:nth-child(4){width:15%}
+.vf{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px}.vf .nin{color:var(--text);margin-top:1px}.vf.un{color:var(--c)}
 th:nth-child(5){width:20%}
 @media(max-width:760px){
 .wrap{padding:12px 10px 28px}
@@ -403,6 +404,30 @@ function gradeCell(r){
   ["A","B","C","D","-"].forEach(function(x){h+='<option value="'+x+'"'+(n.grade===x?' selected':'')+'>'+(x==="-"?"–":x)+'*</option>'});
   return h+'</select>';
 }
+/* ---- Version: a customer with several systems gets one box each. Stored as one text: "AutoCount: … · SQL Payroll: …" */
+var VSYS=["AutoCount","SQL Accounting","SQL Payroll","Smart Software"];
+/* older entries do not say the system; the number tells it in nearly every case, the rest stay in a box of their own */
+function verGuess(v){
+  if(/^\s*acc\s*v?\s*2\.\d/i.test(v)&&!/payroll|pos/i.test(v))return "AutoCount";
+  var m=/^\s*v\s?(\d{3})\b/i.exec(v);return !m||/\/ *v/i.test(v)?"":+m[1]>=800?"SQL Accounting":+m[1]<300?"SQL Payroll":"";
+}
+function verParts(r){
+  var t=val(r,"version"),V={},rest=t,rx=/(^| · )(AutoCount|SQL Accounting|SQL Payroll|Smart Software): /g,m,L=[];
+  while((m=rx.exec(t)))L.push([m[2],m.index,rx.lastIndex]);
+  if(L.length){rest=t.slice(0,L[0][1]);L.forEach(function(x,i){V[x[0]]=t.slice(x[2],i+1<L.length?L[i+1][1]:t.length).trim()})}
+  var S=VSYS.filter(function(n){return V[n]!==undefined||prods(r).some(function(y){return y.n===n})});
+  if(rest&&S.length>1){var g=verGuess(rest);if(g&&S.indexOf(g)>-1&&!V[g]){V[g]=rest;rest=""}}
+  return {S:S,V:V,rest:rest.trim()};
+}
+function verCell(r){
+  var p=verParts(r);if(p.S.length<2)return inCell(r,"version","","Version");
+  function box(k,l,v,un){return '<label class="vf'+(un?" un":"")+'">'+esc(l)+'<input class="nin" data-v="'+qa(k)+'" data-c="'+qa(r.c)+'" maxlength="140" placeholder="Version" title="'+qa(v)+'" value="'+qa(v)+'"'+(dbr?'':' readonly')+'></label>'}
+  return p.S.map(function(n){return box(n,n,p.V[n]||"")}).join("")+(p.rest?box("","Which system?",p.rest,true):"");
+}
+function verLog(r){
+  var L=((notes[r.c]&&notes[r.c].vlog)||[]).slice().reverse();if(!L.length)return "";
+  return '<div style="margin-top:6px"><b>Version record</b>'+L.map(function(e){return '<div>• '+esc(fmtTime(e.t))+' · '+esc(e.by||"No name")+' · '+(e.k?esc(e.k)+': ':'')+esc(e.from||"–")+' → '+esc(e.to||"–")+'</div>'}).join("")+'</div>';
+}
 function inCell(r,f,cls,ph){
   var v=val(r,f);
   return '<input class="nin '+cls+'" aria-label="'+ph+'" data-n="'+f+'" data-c="'+qa(r.c)+'" maxlength="300" placeholder="'+ph+'" title="'+qa(v)+'" value="'+qa(v)+'"'+(f==="agent"?' list="agl"':'')+(dbr?'':' readonly')+'>';
@@ -454,14 +479,14 @@ function render(){
   rows.forEach(function(r,i){
     var x=REL[r.c],up=x&&i&&REL[rows[i-1].c]&&REL[rows[i-1].c].id===x.id,dn=x&&i+1<rows.length&&REL[rows[i+1].c]&&REL[rows[i+1].c].id===x.id;
     h+='<tr class="row'+(x?" rel"+(up?"":" r1")+(dn?"":" r9"):"")+'"><td class="cg">'+gradeCell(r)+'</td>'+
-      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist)?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div>'+(r.also&&r.also.length?'<div class="rl">Same as: '+r.also.map(esc).join(", ")+'</div>':'')+(x?'<div class="rl">Related: '+x.names.map(esc).join(", ")+'</div>':'')+'</td>'+
+      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist||verLog(r))?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div>'+(r.also&&r.also.length?'<div class="rl">Same as: '+r.also.map(esc).join(", ")+'</div>':'')+(x?'<div class="rl">Related: '+x.names.map(esc).join(", ")+'</div>':'')+'</td>'+
       '<td class="ca" data-l="Agent">'+inCell(r,"agent","","Agent")+'</td>'+
-      '<td class="cv" data-l="Version">'+inCell(r,"version","","Version")+'</td>'+
+      '<td class="cv" data-l="Version">'+verCell(r)+'</td>'+
       '<td class="cr" data-l="Remark">'+inCell(r,"remark","rm","Remark")+'</td>'+
       '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?r.per.map(esc).join("<br>")+(od(r)?'<div class="od">Overdue</div>':''):(r.ask?'':'–'))+askCell(r)+'</td>'+
       '</tr>';
-    if(open===r.c&&(r.note||r.last||r.hist)){
-      h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+'</td></tr>';
+    if(open===r.c&&(r.note||r.last||r.hist||verLog(r))){
+      h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+verLog(r)+'</td></tr>';
     }
   });
   if(rest>0)h+='<tr class="mr"><td colspan="6" class="empty"><button class="more" id="morerows">Show more customers ('+rest+' left)</button></td></tr>';
@@ -634,8 +659,17 @@ document.getElementById("body").addEventListener("change",function(e){
     if(v)dd[t.dataset.date]=v;else delete dd[t.dataset.date];
     m.dates=dd;notes[k]=m;saveNote(k,m);pend=true;return;
   }
+  function logV(n,k,a,b){n.vlog=(n.vlog||[]).concat({t:new Date().toISOString(),by:who(),k:k,from:a,to:b}).slice(-20)}
+  if(t.dataset.v!==undefined){
+    var vc=t.dataset.c,vr=D.filter(function(x){return x.c===vc})[0];if(!vr)return;
+    var vp=verParts(vr),vk=t.dataset.v,vn=Object.assign({},notes[vc]||{}),nv=t.value.trim(),ov=vk?vp.V[vk]||"":vp.rest;if(nv===ov)return;
+    if(vk)vp.V[vk]=nv;else vp.rest=nv;
+    vn.version=[vp.rest].concat(VSYS.filter(function(n){return vp.V[n]}).map(function(n){return n+": "+vp.V[n]})).filter(Boolean).join(" · ");
+    logV(vn,vk,ov,nv);notes[vc]=vn;t.title=nv;pend=true;saveNote(vc,vn);return;
+  }
   if(!t.dataset.n)return;
   var c=t.dataset.c,f=t.dataset.n,n=Object.assign({},notes[c]||{});
+  if(f==="version"){var or=D.filter(function(x){return x.c===c})[0],o1=or?val(or,"version"):"";if(o1!==t.value.trim()){logV(n,"",o1,t.value.trim());pend=true}}
   n[f]=t.value.trim();notes[c]=n;saveNote(c,n);
   if(f==="grade"){stats();render()}
   if(f==="agent"){
