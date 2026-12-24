@@ -239,7 +239,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
     <div class="box"><h2>Record</h2><div id="nlog"></div></div>
   </section>
   <section id="pg-h" hidden>
-    <div class="fr" style="margin-bottom:12px"><select class="asel" id="chy" aria-label="Year"></select><button class="btn go" type="button" id="chs" hidden>Save as picture</button><span id="chm" class="why" role="status" style="margin:0"></span></div>
+    <div class="fr" style="margin-bottom:12px"><select class="asel" id="chy" aria-label="Year"></select><button class="btn go" type="button" id="chp" hidden>Save as PDF</button><button class="btn go" type="button" id="chs" hidden>Save as picture</button><span id="chm" class="why" role="status" style="margin:0"></span></div>
     <div id="chb" tabindex="0" aria-label="Report"></div>
   </section>
   <section id="pg-f" hidden>
@@ -1039,18 +1039,41 @@ function renderCh(){
   if(!RAW.length||!fuOk){$("chb").innerHTML='<div class="empty">'+(fuErr?esc(fuErr):"Loading…")+'</div>';return}
   var L=[],y0=+(fuAdd(Object.keys(FB).concat(FS0).sort()[0],-1).slice(0,4));for(var y=y0;y<=+todayStr.slice(0,4);y++)L.push(y);
   $("chy").innerHTML=L.map(function(y){return '<option>'+y+'</option>'}).join("");$("chy").value=chY;
-  $("chb").innerHTML=chSvg(chY,chData(chY));$("chs").hidden=!canSave;
+  $("chb").innerHTML=chSvg(chY,chData(chY));$("chs").hidden=$("chp").hidden=!canSave;
 }
 $("chy").addEventListener("change",function(){chY=this.value;$("chm").textContent="";renderCh()});
-$("chs").addEventListener("click",function(){
-  var m=$("chm"),im=new Image();m.textContent="Making the picture…";
-  im.onerror=function(){m.textContent="The picture could not be made in this browser."};
-  im.onload=function(){
-    var c=document.createElement("canvas"),k=2;c.width=1463*k;c.height=744*k;var g=c.getContext("2d");g.scale(k,k);g.drawImage(im,0,0);
-    c.toBlob(function(b){if(!b){im.onerror();return}saveText("Yearly maintenance report "+chY+" "+todayStr+".png",b).then(function(){m.textContent="Saved."}).catch(function(e){m.textContent="The picture was not saved ("+(e&&e.code||"cancelled")+")."})},"image/png");
-  };
+/* the report as a picture, k times its size */
+function chDraw(k,ok,bad){
+  var im=new Image();im.onerror=bad;
+  im.onload=function(){var c=document.createElement("canvas");c.width=1463*k;c.height=744*k;var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.scale(k,k);g.drawImage(im,0,0);ok(c)};
   im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(chSvg(chY,chData(chY)));
-});
+}
+/* one A4 page on its side with the picture in the middle */
+function chPdf(jpg,w,h){
+  var E=new TextEncoder(),P=[],n=0,at=[],s=Math.min(786/w,539/h),W=w*s,H=h*s;
+  function add(x){var u=typeof x==="string"?E.encode(x):x;P.push(u);n+=u.length}
+  function obj(i,x){at[i]=n;add(i+" 0 obj\n"+x)}
+  var d="q "+W.toFixed(2)+" 0 0 "+H.toFixed(2)+" "+((842-W)/2).toFixed(2)+" "+(595-28-H).toFixed(2)+" cm /R Do Q";
+  add("%PDF-1.4\n");
+  obj(1,"<</Type/Catalog/Pages 2 0 R>>\nendobj\n");obj(2,"<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n");
+  obj(3,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</R 4 0 R>>>>/Contents 5 0 R>>\nendobj\n");
+  obj(4,"<</Type/XObject/Subtype/Image/Width "+w+"/Height "+h+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+jpg.length+">>\nstream\n");add(jpg);add("\nendstream\nendobj\n");
+  obj(5,"<</Length "+d.length+">>\nstream\n"+d+"\nendstream\nendobj\n");
+  var x=n;add("xref\n0 6\n0000000000 65535 f \n"+[1,2,3,4,5].map(function(i){return String(at[i]).padStart(10,"0")+" 00000 n \n"}).join("")+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+x+"\n%%EOF\n");
+  return new Blob(P,{type:"application/pdf"});
+}
+function chSave(pdf){
+  var m=$("chm"),what=pdf?"PDF":"picture";m.textContent="Making the "+what+"…";
+  function bad(){m.textContent="The "+what+" could not be made in this browser."}
+  chDraw(pdf?3:2,function(c){
+    c.toBlob(function(b){
+      if(!b){bad();return}
+      (pdf?b.arrayBuffer().then(function(a){return chPdf(new Uint8Array(a),c.width,c.height)}):Promise.resolve(b)).then(function(f){return saveText("Yearly maintenance report "+chY+" "+todayStr+(pdf?".pdf":".png"),f)}).then(function(){m.textContent="Saved."}).catch(function(e){m.textContent="The "+what+" was not saved ("+(e&&e.code||"cancelled")+")."});
+    },pdf?"image/jpeg":"image/png",.95);
+  },bad);
+}
+$("chs").addEventListener("click",function(){chSave(false)});
+$("chp").addEventListener("click",function(){chSave(true)});
 window.addEventListener("hashchange",showPage);
 var tip=document.getElementById("tip"),curTd=null,hideT=null;
 function hideTip(){tip.style.display="none";curTd=null}
