@@ -150,9 +150,12 @@ tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px s
 .fcd p{margin:0 0 6px;font-size:13px;color:var(--muted)}
 .fst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
 .fst button{min-height:40px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:13px;cursor:pointer;padding:0}
-.fst .Pending[aria-pressed=true]{background:var(--cbg);color:var(--c);border-color:var(--c);font-weight:700}
-.fst .Success[aria-pressed=true]{background:var(--abg);color:var(--a);border-color:var(--a);font-weight:700}
-.fst .Reject[aria-pressed=true]{background:rgba(192,57,43,.15);color:var(--red);border-color:var(--red);font-weight:700}
+.fst .Pending[aria-pressed=true],.fs [data-fs=Pending][aria-pressed=true]{background:#667085;color:#fff;border-color:#667085;font-weight:700}
+.fst .Success[aria-pressed=true],.fs [data-fs=Success][aria-pressed=true]{background:#0b7f75;color:#fff;border-color:#0b7f75;font-weight:700}
+.fst .Reject[aria-pressed=true],.fs [data-fs=Reject][aria-pressed=true]{background:#c0392b;color:#fff;border-color:#c0392b;font-weight:700}
+.fs button[data-fs=Pending],.fs button[data-fs=Success],.fs button[data-fs=Reject]{box-shadow:none!important}
+.fs [data-fs=Pending]{background:#d5d9e0;border-color:#667085}.fs [data-fs=Success]{background:#b9e9e1;border-color:#0b7f75}.fs [data-fs=Reject]{background:#f9cbc5;border-color:#c0392b}
+.fs [data-fs=Pending]:not([aria-pressed=true]),.fs [data-fs=Success]:not([aria-pressed=true]),.fs [data-fs=Reject]:not([aria-pressed=true]),.fs [data-fs=Pending] b,.fs [data-fs=Success] b,.fs [data-fs=Reject] b{color:#12304f}.fs [data-fs=Pending][aria-pressed=true] b,.fs [data-fs=Success][aria-pressed=true] b,.fs [data-fs=Reject][aria-pressed=true] b{color:#fff}
 .fst .NIL[aria-pressed=true]{background:var(--nbg);color:var(--n);border-color:var(--n);font-weight:700}
 .f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .fcd label{display:block;font-size:12px;color:var(--muted);min-width:0;margin-top:6px}
@@ -820,6 +823,8 @@ $("nlist").addEventListener("focusout",function(){setTimeout(function(){if(npend
 var FB={},FE={},fuM=fuAdd(todayStr.slice(0,7),1),fuS="Pending",fuCap=60,fuPend=false,fuOk=false,fuGot={},fuT=null,fuR=[],fuErr="",FS0=todayStr.slice(0,7)<"2026-12"?todayStr.slice(0,7):"2026-12";
 function fuEdit(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#fub")&&/INPUT|SELECT/.test(a.tagName))}
 function fuAdd(ym,k){var i=+ym.slice(0,4)*12+(+ym.slice(5))-1+k;return Math.floor(i/12)+"-"+p2(i%12+1)}
+/* a chosen remark puts the customer under its status */
+function fuCls(v){v=String(v||"").trim();return /^(request quotation|waiting quotation|quotation send)/i.test(v)?"Pending":/^(done payment|already sign)/i.test(v)?"Success":/^reject/i.test(v)?"Reject":""}
 /* one row for each customer of one month */
 function fuRows(ym){
   var by={},out=[],seen={};D.forEach(function(r){by[r.c]=r});
@@ -829,8 +834,9 @@ function fuRows(ym){
     now.forEach(function(y){if(names.indexOf(y.n)<0)names.push(y.n)});
     var L=names.map(function(n){var y=P.filter(function(z){return z.n===n})[0]||(P.length===1&&names.length===1?P[0]:null);return {n:n,due:y?y.due:"",v:y?y.v:0}});
     var ren=L.length>0&&L.every(function(y){return y.due.slice(0,7)>ym}),e=FE[ym+"_"+c]||{};
-    var s=e.status||(b&&b.s!=="Pending"?b.s:"")||(ren?"Success":"Pending");
-    out.push({id:ym+"_"+c,c:c,ym:ym,n:r?r.n:(b&&b.n)||c,L:L,ag:r?ag(r):"",s:s,ren:ren,auto:ren&&!e.status&&(!b||b.s==="Pending"),
+    var rs=e.remark?fuCls(e.remark):"";if(rs==="Pending"&&ren)rs="Success";
+    var s=e.status||rs||(b&&b.s!=="Pending"?b.s:"")||(ren?"Success":"Pending");
+    out.push({id:ym+"_"+c,c:c,ym:ym,n:r?r.n:(b&&b.n)||c,L:L,ag:r?ag(r):"",s:s,ren:ren,auto:ren&&!e.status&&fuCls(e.remark)!=="Success"&&(!b||b.s==="Pending"),
       behind:s==="Success"&&!ren,r:e.remark!==undefined?e.remark:(b&&b.r)||"",w:e.staff!==undefined?e.staff:(b&&b.w)||"",q:e.qno||"",d:e.next||"",isNew:!b});
   }
   ((FB[ym]&&FB[ym].rows)||[]).forEach(function(b){push(b.c,b)});
@@ -851,12 +857,10 @@ function fuRemark(v){
 function fuCard(x){
   var id=qa(x.id),ro=dbr?"":" readonly";
   return '<div class="fcd" data-id="'+id+'"><h3>'+esc(x.n)+'</h3><p>'+x.L.map(function(y){return esc(y.n)+(y.due?(y.due.slice(0,7)>x.ym?' · now to '+fmt(y.due):' · ends '+fmt(y.due)):' · '+mon(x.ym))+(y.v?' · RM '+num(y.v):'')}).join("<br>")+'</p>'+
-    '<p>'+(x.ag?'Agent: '+esc(x.ag):'')+(x.d&&x.d<=todayStr&&x.s==="Pending"?' <span class="od">Follow up now</span>':'')+'</p>'+
+    '<p>'+(x.ag?'Agent: '+esc(x.ag):'')+'</p>'+
     (x.auto?'<p><span class="tag ok">Renewed in the customer list</span></p>':x.behind?'<p><span class="tag">End date not updated yet</span></p>':'')+
     '<div class="fst" role="group" aria-label="Status">'+["Pending","Success","Reject","NIL"].map(function(s){return '<button type="button" class="'+s+'" data-s="'+s+'"'+(dbr?"":" disabled")+' aria-pressed="'+(x.s===s)+'">'+s+'</button>'}).join("")+'</div>'+
-    '<label>Remark'+fuRemark(x.r)+'</label><div class="f2">'+
-    '<label>Quotation no.<input class="nin" maxlength="60" data-k="qno"'+ro+' value="'+qa(x.q)+'"></label>'+
-    '<label>Next follow up<input class="nin" type="date" min="2020-01-01" data-k="next"'+ro+' value="'+qa(x.d)+'"></label></div>'+
+    '<label>Remark'+fuRemark(x.r)+'</label>'+
     '<label>Staff<input class="nin" maxlength="60" data-k="staff"'+ro+' value="'+qa(x.w)+'"></label></div>';
 }
 function renderF(){
@@ -870,7 +874,7 @@ function renderF(){
   var n={All:fuR.length};fuR.forEach(function(x){n[x.s]=(n[x.s]||0)+1});
   $("futx").hidden=all||!canSave;
   $("fus").hidden=all;$("fus").innerHTML=["All","Pending","Success","Reject","NIL"].map(function(k){return '<button type="button" data-fs="'+k+'" aria-pressed="'+(fuS===k)+'"><b>'+(n[k]||0)+'</b>'+k+'</button>'}).join("");
-  var q=$("fuq").value,L=fuR.filter(function(x){return (all||fuS==="All"||x.s===fuS)&&has([x.n,x.c,x.ag,x.r,x.w,x.q,x.L.map(function(y){return y.n}).join(" ")].join(" "),q)});
+  var q=$("fuq").value,L=fuR.filter(function(x){return (all||fuS==="All"||x.s===fuS)&&has([x.n,x.c,x.ag,x.r,x.w,x.L.map(function(y){return y.n}).join(" ")].join(" "),q)});
   $("fuc").textContent=fuErr||num(L.length)+(L.length===1?" customer":" customers");
   var last="";$("fub").innerHTML=L.slice(0,fuCap).map(function(x){var h=all&&x.ym!==last?'<h2 style="grid-column:1/-1;font-size:16px;margin:8px 0 0">'+mon(fuAdd(x.ym,-1))+' (ends '+mon(x.ym)+')</h2>':"";last=x.ym;return h+fuCard(x)}).join("")||'<div class="empty">Nothing here.</div>';
   $("fux").hidden=L.length<=fuCap;$("fux").textContent="Show more ("+(L.length-fuCap)+" left)";
@@ -882,17 +886,17 @@ function fuSave(id,ch){
   dbr.doc("follow/"+id).set(o).then(function(){$("fuc").textContent="Saved"}).catch(function(e){fuErr="Could not save ("+(e&&e.code||"error")+")";$("fuc").textContent=fuErr});
   return true;
 }
-/* text file for the chosen month: customers still pending whose quotation is not requested yet */
+/* text file for the chosen month: every customer still pending, whatever the remark */
 function saveText(name,text){
   var a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
   a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000);return Promise.resolve();
 }
 var canSave=true;
-function fuAsk(){return fuRows(fuM).filter(function(x){return x.s==="Pending"&&(!x.r||/^request quotation$/i.test(x.r.trim()))})}
+function fuAsk(){return fuRows(fuM).filter(function(x){return x.s==="Pending"})}
 function dmy(d){return d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4)}
 $("futx").addEventListener("click",function(){
-  var L=fuAsk(),left=fuRows(fuM).filter(function(x){return x.s==="Pending"}).length-L.length,m=$("futm");
-  if(!L.length){m.textContent="No customer needs a quotation request in this month.";return}
+  var L=fuAsk(),m=$("futm");
+  if(!L.length){m.textContent="No pending customer in this month.";return}
   /* one block for each expired date, then one list for each system */
   var B={},O=["SQL Payroll","AutoCount","SQL Accounting","FingerTec","ServerLink"];
   L.forEach(function(x){
@@ -903,7 +907,7 @@ $("futx").addEventListener("click",function(){
   var t=Object.keys(B).sort(function(a,b){return b.length-a.length||a.localeCompare(b)}).map(function(k){
     return "Expired date: "+(k.length>7?dmy(k):mon(k))+"\r\n\r\n"+Object.keys(B[k]).sort(function(a,b){return rank(a)-rank(b)||a.localeCompare(b)}).map(function(n){return n+(n==="Yearly"?" maintenance":" yearly maintenance")+"\r\n"+B[k][n].join("\r\n")}).join("\r\n\r\n");
   }).join("\r\n\r\n\r\n")+"\r\n";
-  saveText("Request quotation "+mon(fuAdd(fuM,-1))+".txt",t).then(function(){m.textContent=L.length+" in the file."+(left?" "+left+" pending left out: the remark shows it is past this step or on hold.":"")}).catch(function(e){m.textContent="The file was not saved ("+(e&&e.code||"cancelled")+")."});
+  saveText("Request quotation "+mon(fuAdd(fuM,-1))+".txt",t).then(function(){m.textContent=L.length+" pending customers in the file."}).catch(function(e){m.textContent="The file was not saved ("+(e&&e.code||"cancelled")+")."});
 });
 function fuGo(m){$("futm").textContent="";fuM=m;fuCap=60;renderF()}
 $("fum").addEventListener("change",function(){fuGo(this.value)});
@@ -918,7 +922,10 @@ $("fub").addEventListener("click",function(e){
 });
 $("fub").addEventListener("change",function(e){var k=e.target.dataset.k,ch={};if(!k)return;
   if(e.target.value==="__other"&&e.target.tagName==="SELECT"){var ip=document.createElement("input");ip.className="nin";ip.maxLength=300;ip.dataset.k=k;ip.placeholder="Type the remark";e.target.replaceWith(ip);ip.focus();return}
-  ch[k]=e.target.value.trim();fuSave(e.target.closest("[data-id]").dataset.id,ch)});
+  ch[k]=e.target.value.trim();var bx=e.target.closest("[data-id]"),id=bx.dataset.id,rs=k==="remark"?fuCls(ch[k]):"";if(rs)ch.status="";
+  if(!fuSave(id,ch)||!rs)return;
+  var y=fuRows(id.slice(0,7)).filter(function(z){return z.id===id})[0];if(y)bx.querySelectorAll("[data-s]").forEach(function(z){z.setAttribute("aria-pressed",z.dataset.s===y.s)});
+  e.target.blur();clearTimeout(fuT);fuT=setTimeout(renderF,900)});
 $("fub").addEventListener("focusout",function(){setTimeout(function(){if(fuPend&&!fuEdit()&&!pdown){fuPend=false;renderF()}},300)});
 /* a redraw between press and release would swallow the click */
 ["pointerup","pointercancel"].forEach(function(k){document.addEventListener(k,function(){setTimeout(function(){if(fuPend&&!fuEdit()&&!pdown){fuPend=false;renderF()}},120)},true)});
