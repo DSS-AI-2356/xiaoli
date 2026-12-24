@@ -61,6 +61,7 @@ td.due{cursor:help}
 th:nth-child(1){width:78px}
 th:nth-child(3){width:12%}
 th:nth-child(4){width:15%}
+.vl{margin-top:5px;font-size:11.5px;color:var(--muted)}.vl summary{cursor:pointer;color:var(--accent);padding:2px 0}.vl div{margin-top:3px;overflow-wrap:anywhere}
 .vf{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px}.vf .nin{color:var(--text);margin-top:1px}.vf.un{color:var(--c)}
 th:nth-child(5){width:20%}
 @media(max-width:760px){
@@ -437,13 +438,14 @@ function verParts(r){
   return {S:S,V:V,rest:rest.trim()};
 }
 function verCell(r){
-  var p=verParts(r);if(p.S.length<2)return inCell(r,"version","","Version");
+  var p=verParts(r);if(p.S.length<2)return inCell(r,"version","","Version")+verLog(r);
   function box(k,l,v,un){return '<label class="vf'+(un?" un":"")+'">'+esc(l)+'<input class="nin" data-v="'+qa(k)+'" data-c="'+qa(r.c)+'" maxlength="140" placeholder="Version" title="'+qa(v)+'" value="'+qa(v)+'"'+(dbr?'':' readonly')+'></label>'}
-  return p.S.map(function(n){return box(n,n,p.V[n]||"")}).join("")+(p.rest?box("","Which system?",p.rest,true):"");
+  return p.S.map(function(n){return box(n,n,p.V[n]||"")}).join("")+(p.rest?box("","Which system?",p.rest,true):"")+verLog(r);
 }
+var VLO={};
 function verLog(r){
   var L=((notes[r.c]&&notes[r.c].vlog)||[]).slice().reverse();if(!L.length)return "";
-  return '<div style="margin-top:6px"><b>Version record</b>'+L.map(function(e){return '<div>• '+esc(fmtTime(e.t))+' · '+esc(e.by||"No name")+' · '+(e.k?esc(e.k)+': ':'')+esc(e.from||"–")+' → '+esc(e.to||"–")+'</div>'}).join("")+'</div>';
+  return '<details class="vl" data-vl="'+qa(r.c)+'"'+(VLO[r.c]?" open":"")+'><summary>Version record ('+L.length+')</summary>'+L.map(function(e){return '<div>• '+esc(fmtTime(e.t))+' · '+esc(e.by||"No name")+' · '+(e.k?esc(e.k)+': ':'')+esc(e.from||"–")+' → '+esc(e.to||"–")+'</div>'}).join("")+'</details>';
 }
 function inCell(r,f,cls,ph){
   var v=val(r,f);
@@ -496,14 +498,14 @@ function render(){
   rows.forEach(function(r,i){
     var x=REL[r.c],up=x&&i&&REL[rows[i-1].c]&&REL[rows[i-1].c].id===x.id,dn=x&&i+1<rows.length&&REL[rows[i+1].c]&&REL[rows[i+1].c].id===x.id;
     h+='<tr class="row'+(x?" rel"+(up?"":" r1")+(dn?"":" r9"):"")+'"><td class="cg">'+gradeCell(r)+'</td>'+
-      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist||verLog(r))?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div>'+(r.also&&r.also.length?'<div class="rl">Same as: '+r.also.map(esc).join(", ")+'</div>':'')+(x?'<div class="rl">Related: '+x.names.map(esc).join(", ")+'</div>':'')+'</td>'+
+      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist)?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div>'+(r.also&&r.also.length?'<div class="rl">Same as: '+r.also.map(esc).join(", ")+'</div>':'')+(x?'<div class="rl">Related: '+x.names.map(esc).join(", ")+'</div>':'')+'</td>'+
       '<td class="ca" data-l="Agent">'+inCell(r,"agent","","Agent")+'</td>'+
       '<td class="cv" data-l="Version">'+verCell(r)+'</td>'+
       '<td class="cr" data-l="Remark">'+inCell(r,"remark","rm","Remark")+'</td>'+
       '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?r.per.map(esc).join("<br>")+(od(r)?'<div class="od">Overdue</div>':''):(r.ask?'':'–'))+askCell(r)+'</td>'+
       '</tr>';
-    if(open===r.c&&(r.note||r.last||r.hist||verLog(r))){
-      h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+verLog(r)+'</td></tr>';
+    if(open===r.c&&(r.note||r.last||r.hist)){
+      h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+'</td></tr>';
     }
   });
   if(rest>0)h+='<tr class="mr"><td colspan="6" class="empty"><button class="more" id="morerows">Show more customers ('+rest+' left)</button></td></tr>';
@@ -670,6 +672,7 @@ document.getElementById("body").addEventListener("click",function(e){
   var b=e.target.closest("[data-open]");if(!b)return;
   var c=b.getAttribute("data-open");open=open===c?null:c;render();
 });
+document.getElementById("body").addEventListener("toggle",function(e){var k=e.target.dataset&&e.target.dataset.vl;if(k)VLO[k]=e.target.open},true);
 document.getElementById("body").addEventListener("change",function(e){
   var t=e.target;if(!t.dataset||!dbr)return;
   if(t.dataset.date){
@@ -836,6 +839,15 @@ var HOLD={},fuW=0,fuBad=false,fuRide=false;
 function vs(x){return HOLD[x.id]||x.s}
 function fuOne(id){return fuRows(id.slice(0,7)).filter(function(z){return z.id===id})[0]}
 function fuRl(){var k=Object.keys(HOLD).length;$("fur").textContent="Refresh"+(k?" ("+k+")":"")}
+/* which company sells it: the one named at the end of the remark, else the newest invoice of that system, else of any system */
+function coNo(t){var m=/(?:^|[ -])(DAIV|DAGR|DPIV|DPGR|INV|DGR)-(\d+)/.exec(t);return m?{co:/^DA/.test(m[1])?"DAIT":/^DP/.test(m[1])?"DP":"DSS",no:m[2]}:null}
+function coOf(r,n){
+  var H=(r.hist&&r.hist.items)||[],h=H.filter(function(i){return i.n===n})[0]||(H.length===1?H[0]:null),k;
+  if(h)for(k=h.rows.length-1;k>=0;k--){var a=coNo(h.rows[k]);if(a)return a.co}
+  var A=[];H.forEach(function(i){i.rows.forEach(function(t){var a=coNo(t);if(a)A.push(a)})});A.sort(function(a,b){return a.no.localeCompare(b.no)});
+  return A.length?A[A.length-1].co:"";
+}
+function coRem(v){var m=/(?:^|[\s-])(DA ?IT|DP|DSS)\s*$/i.exec(v||"");return m?m[1].toUpperCase().replace(" ",""):""}
 /* one row for each customer of one month */
 function fuRows(ym){
   var by={},out=[],seen={};D.forEach(function(r){by[r.c]=r});
@@ -843,7 +855,7 @@ function fuRows(ym){
     if(GONE[c])c=GONE[c];if(seen[c])return;seen[c]=1;
     var r=by[c],P=r?prods(r):[],now=P.filter(function(y){return y.due.slice(0,7)===ym}),names=(b&&b.p||[]).slice();
     now.forEach(function(y){if(names.indexOf(y.n)<0)names.push(y.n)});
-    var L=names.map(function(n){var y=P.filter(function(z){return z.n===n})[0]||(P.length===1&&names.length===1?P[0]:null);return {n:n,due:y?y.due:"",v:y?y.v:0}});
+    var L=names.map(function(n){var y=P.filter(function(z){return z.n===n})[0]||(P.length===1&&names.length===1?P[0]:null);return {n:n,due:y?y.due:"",v:y?y.v:0,co:r?coOf(r,y?y.n:n):""}});
     var ren=L.length>0&&L.every(function(y){return y.due.slice(0,7)>ym}),e=FE[ym+"_"+c]||{};
     var rs=e.remark?fuCls(e.remark):"";if(rs==="Pending"&&ren)rs="Success";
     var s=e.status||rs||(b&&b.s!=="Pending"?b.s:"")||(ren?"Success":"Pending");
@@ -909,15 +921,22 @@ function dmy(d){return d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4)}
 $("futx").addEventListener("click",function(){
   var L=fuAsk(),m=$("futm");
   if(!L.length){m.textContent="No pending customer in this month.";return}
-  /* one block for each expired date, then one list for each system */
-  var B={},O=["SQL Payroll","AutoCount","SQL Accounting","FingerTec","ServerLink"];
-  L.forEach(function(x){
-    var Y=x.L.filter(function(y){return !y.due||y.due.slice(0,7)<=x.ym});if(!Y.length)Y=[{n:x.L.length?x.L[0].n:"Yearly",due:""}];
-    Y.forEach(function(y){var k=y.due&&y.due.slice(0,7)===x.ym?y.due:x.ym;B[k]=B[k]||{};(B[k][y.n]=B[k][y.n]||[]).push(x.n.replace(/\s+/g," ").trim())});
-  });
+  /* one part for each company, then one block for each expired date, then one list for each system (or set of systems) */
+  var B={},O=["SQL Payroll","AutoCount","SQL Accounting","FingerTec","ServerLink"],CO=["DSS","DAIT","DP","Company not known"];
   function rank(n){var i=O.indexOf(n);return i<0?99:i}
-  var t=Object.keys(B).sort(function(a,b){return b.length-a.length||a.localeCompare(b)}).map(function(k){
-    return "Expired date: "+(k.length>7?dmy(k):mon(k))+"\r\n\r\n"+Object.keys(B[k]).sort(function(a,b){return rank(a)-rank(b)||a.localeCompare(b)}).map(function(n){return n+(n==="Yearly"?" maintenance":" yearly maintenance")+"\r\n"+B[k][n].join("\r\n")}).join("\r\n\r\n");
+  L.forEach(function(x){
+    var Y=x.L.filter(function(y){return !y.due||y.due.slice(0,7)<=x.ym}),rc=coRem(x.r),G={};if(!Y.length)Y=[{n:x.L.length?x.L[0].n:"Yearly",due:"",co:x.L.length?x.L[0].co:""}];
+    Y.forEach(function(y){var c=rc||y.co||CO[3],k=y.due&&y.due.slice(0,7)===x.ym?y.due:x.ym,g=c+"|"+k;(G[g]=G[g]||[]).push(y.n)});
+    Object.keys(G).forEach(function(g){
+      var c=g.split("|")[0],k=g.split("|")[1],N=G[g].sort(function(a,b){return (a==="AutoCount"?-1:rank(a))-(b==="AutoCount"?-1:rank(b))||a.localeCompare(b)}),t=N.length>1?N.slice(0,-1).join(", ")+" & "+N[N.length-1]:N[0];
+      B[c]=B[c]||{};B[c][k]=B[c][k]||{};(B[c][k][t]=B[c][k][t]||{o:N.length>1?100*N.length:rank(t),L:[]}).L.push(x.n.replace(/\s+/g," ").trim());
+    });
+  });
+  var t=CO.filter(function(c){return B[c]}).map(function(c){
+    return "========== "+c+" ==========\r\n\r\n"+Object.keys(B[c]).sort(function(a,b){return b.length-a.length||a.localeCompare(b)}).map(function(k){
+      var T=B[c][k];
+      return "Expired date: "+(k.length>7?dmy(k):mon(k))+"\r\n\r\n"+Object.keys(T).sort(function(a,b){return T[a].o-T[b].o||a.localeCompare(b)}).map(function(n){return n+(n==="Yearly"?" maintenance":" yearly maintenance")+"\r\n"+T[n].L.join("\r\n")}).join("\r\n\r\n");
+    }).join("\r\n\r\n\r\n");
   }).join("\r\n\r\n\r\n")+"\r\n";
   saveText("Request quotation "+mon(fuAdd(fuM,-1))+".txt",t).then(function(){m.textContent=L.length+" pending customers in the file."}).catch(function(e){m.textContent="The file was not saved ("+(e&&e.code||"cancelled")+")."});
 });
