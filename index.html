@@ -126,6 +126,7 @@ tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px s
 .box p{margin:0 0 10px;color:var(--muted);font-size:13px}
 .nms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:8px;margin-bottom:10px}
 .nms .nin,.fr .nin{padding:9px 10px;font-size:14px}
+.nmb{text-align:left;cursor:pointer;position:relative;padding-right:28px!important}.nmb span{display:block;overflow-wrap:anywhere}.nmb .ph{color:var(--muted)}.nmb::after{content:"";position:absolute;right:11px;top:17px;border:5px solid transparent;border-top-color:currentColor}
 .fr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .fr .nin{flex:1 1 220px;width:auto}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:9px 14px;font:inherit;font-size:13px;cursor:pointer}
@@ -221,10 +222,9 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <section id="pg-n" hidden>
     <div class="box">
       <h2>Add customer names</h2>
-      <p>Pick or type the names, then choose: same customer, keep separate, or related company (different companies that belong together). If they are the same, the first name is the one to keep.</p>
+      <p>Customer name 1 is the latest company. In customer name 2, tick one or more old names. Then choose: same customer, keep separate, or related company. For a related company, the old details are added to the details of customer name 1.</p>
       <div class="nms" id="fnames"></div>
       <div class="fr">
-        <button class="btn" type="button" id="fmore">+ Another name</button>
         <button class="btn" type="button" data-fd="same">Same customer</button>
         <button class="btn" type="button" data-fd="separate">Keep separate</button>
         <button class="btn" type="button" data-fd="related">Related company</button>
@@ -469,6 +469,28 @@ function inCell(r,f,cls,ph){
   var v=val(r,f);
   return '<input class="nin '+cls+'" aria-label="'+ph+'" data-n="'+f+'" data-c="'+qa(r.c)+'" maxlength="300" placeholder="'+ph+'" title="'+qa(v)+'" value="'+qa(v)+'"'+(f==="agent"?' list="agl"':'')+(dbr?'':' readonly')+'>';
 }
+/* customer name 1 is the company with the latest end date, unless the team chose the order */
+var DUE={};
+function ordNames(d){
+  var a=(d.names||[]).slice(),k=0,m="";if(d.ord||d.decision==="same")return a;
+  a.forEach(function(n,i){var c=String(n).trim()?findC(n):null,u=c?DUE[c]||"":"";if(u>m){m=u;k=i}});
+  if(k)a.unshift(a.splice(k,1)[0]);return a;
+}
+/* details of the older related companies go into the details of the first one, each line with the old name behind it */
+function histOf(r){
+  var x=REL[r.c],H=(r.hist&&r.hist.items)||[];if(!x||x.id!==r.c||!x.old.length)return {items:H,all:false};
+  var A=H.map(function(i){return {n:i.n,rows:i.rows.slice()}});
+  x.old.forEach(function(o){((o.hist&&o.hist.items)||[]).forEach(function(i){
+    var t=A.filter(function(y){return y.n===i.n})[0];if(!t){t={n:i.n,rows:[]};A.push(t)}
+    i.rows.forEach(function(w){if(!isGap(w))t.rows.push(w+" ("+o.n+")")});
+  })});
+  function key(w){if(isGap(w)){var g=/(\d{4})/.exec(w);return g?g[1]:"9999"}var m=/ends (\d+) ([A-Z][a-z]{2}) (\d{4})/.exec(w);return m?m[3]+"-"+p2(MO.indexOf(m[2])+1)+"-"+p2(+m[1]):""}
+  A.forEach(function(t){
+    var have={};t.rows.forEach(function(w){if(!isGap(w))have[key(w).slice(0,4)]=1});
+    t.rows=t.rows.filter(function(w){return !isGap(w)||!have[key(w)]}).map(function(w,i){return [key(w),i,w]}).sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]}).map(function(y){return y[2]});
+  });
+  return {items:A,all:true};
+}
 /* companies marked Related on the names page stand together in the list */
 var REL={};
 function regroup(){
@@ -476,7 +498,7 @@ function regroup(){
   function top(c){while(par[c]!==c)c=par[c];return c}
   live().forEach(function(x){
     if(x.d.decision!=="related")return;var first=null,lost=[];
-    (x.d.names||[]).forEach(function(n){
+    ordNames(x.d).forEach(function(n){
       n=String(n).trim();if(!n)return;
       var c=findC(n);if(!c){lost.push(cutName(n));return}
       if(GONE[c])c=GONE[c];
@@ -489,11 +511,11 @@ function regroup(){
   Object.keys(par).forEach(function(c){var t=top(c);(G[t]=G[t]||{m:[],x:[]}).m.push(c)});
   Object.keys(miss).forEach(function(c){var g=G[top(c)];g.x=g.x.concat(miss[c])});
   Object.keys(G).forEach(function(t){var g=G[t];g.m=g.m.filter(function(c){return by[c]});if(g.m.length+g.x.length<2)return;
-    g.m.forEach(function(c){REL[c]={id:t,names:g.m.filter(function(y){return y!==c}).map(function(y){return by[y].n}).concat(g.x.map(function(y){return y+" (not in the list)"}))}})});
+    g.m.forEach(function(c){REL[c]={id:t,old:g.m.filter(function(y){return y!==t}).map(function(y){return by[y]}),names:g.m.filter(function(y){return y!==c}).map(function(y){return by[y].n}).concat(g.x.map(function(y){return y+" (not in the list)"}))}})});
 }
 /* the whole group moves up to where its first company is */
 function together(rows){
-  var g={},out=[],done={};rows.forEach(function(r){var x=REL[r.c];if(x)(g[x.id]=g[x.id]||[]).push(r)});
+  var g={},out=[],done={};rows.forEach(function(r){var x=REL[r.c];if(x){var q=g[x.id]=g[x.id]||[];if(x.id===r.c)q.unshift(r);else q.push(r)}});
   rows.forEach(function(r){var x=REL[r.c];if(!x)out.push(r);else if(!done[x.id]){done[x.id]=1;out=out.concat(g[x.id])}});
   return out;
 }
@@ -516,13 +538,13 @@ function render(){
   rows.forEach(function(r,i){
     var x=REL[r.c],up=x&&i&&REL[rows[i-1].c]&&REL[rows[i-1].c].id===x.id,dn=x&&i+1<rows.length&&REL[rows[i+1].c]&&REL[rows[i+1].c].id===x.id;
     h+='<tr class="row'+(x?" rel"+(up?"":" r1")+(dn?"":" r9"):"")+'"><td class="cg">'+gradeCell(r)+'</td>'+
-      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist)?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div>'+(r.also&&r.also.length?'<div class="rl">Same as: '+r.also.map(esc).join(", ")+'</div>':'')+(x?'<div class="rl">Related: '+x.names.map(esc).join(", ")+'</div>':'')+'</td>'+
+      '<td class="cc">'+esc(r.n)+'<div class="code">'+esc(r.code||r.c)+((r.note||r.last||r.hist||histOf(r).all)?' · <button class="dt" data-open="'+qa(r.c)+'">'+(open===r.c?'Hide details':'Details')+'</button>':'')+'</div>'+(r.also&&r.also.length?'<div class="rl">Same as: '+r.also.map(esc).join(", ")+'</div>':'')+(x?'<div class="rl">Related: '+x.names.map(esc).join(", ")+'</div>':'')+'</td>'+
       '<td class="ca" data-l="Agent">'+inCell(r,"agent","","Agent")+'</td>'+
       '<td class="cv" data-l="Version">'+verCell(r)+'</td>'+
       '<td class="cr" data-l="Remark">'+inCell(r,"remark","rm","Remark")+'</td>'+
       '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?r.per.map(esc).join("<br>")+(od(r)?'<div class="od">Overdue</div>':''):(r.ask?'':'–'))+askCell(r)+'</td>'+
       '</tr>';
-    if(open===r.c&&(r.note||r.last||r.hist)){
+    if(open===r.c&&(r.note||r.last||r.hist||histOf(r).all)){
       h+='<tr class="detail"><td></td><td colspan="5">'+feeHtml(r)+(r.last?'Last invoiced: '+esc(fmt(r.last))+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+'</td></tr>';
     }
   });
@@ -580,7 +602,7 @@ function addProds(P,Q){
 /* find a customer from the text "Name · code" */
 function base(t){return String(t).toLowerCase().replace(/\(.*?\)|\[.*?\]|sdn|bhd/g,"").replace(/[^a-z0-9]/g,"")}
 var IX={},NMX={};
-function index(L){IX={};NMX={};L.forEach(function(r){var c=r.code||r.c;IX[(r.n+" · "+c).toLowerCase()]=r.c;IX["b|"+base(r.n)+"|"+c.toLowerCase()]=r.c;var k=r.n.trim().toLowerCase();NMX[k]=NMX[k]===undefined?r.c:null})}
+function index(L){IX={};NMX={};DUE={};L.forEach(function(r){DUE[r.c]=prods(r).map(function(y){return y.due}).sort().pop()||"";var c=r.code||r.c;IX[(r.n+" · "+c).toLowerCase()]=r.c;IX["b|"+base(r.n)+"|"+c.toLowerCase()]=r.c;var k=r.n.trim().toLowerCase();NMX[k]=NMX[k]===undefined?r.c:null})}
 function cutName(n){var i=n.lastIndexOf(" · ");return i>0?n.slice(0,i):n}
 function findC(n){n=String(n).trim();var i=n.lastIndexOf(" · ");return IX[n.toLowerCase()]||(i>0?IX["b|"+base(n.slice(0,i))+"|"+n.slice(i+3).trim().toLowerCase()]:NMX[n.toLowerCase()])||null}
 function live(){return N.filter(function(x){return !x.d.removed}).sort(function(a,b){return a.id.localeCompare(b.id)})}
@@ -634,10 +656,11 @@ function isGap(x){return x.charAt(0)==="!"}
 function lastReal(rows,n){var c=0;for(var i=rows.length-1;i>=0;i--){if(!isGap(rows[i])){c++;if(c===n)return rows.slice(i)}}return rows}
 function tipHtml(r){
   var h='<b>Renewal history</b>',hasMore=false;
-  if(r.hist&&r.hist.items){
-    r.hist.items.forEach(function(it){
-      var real=it.rows.filter(function(x){return !isGap(x)}).length,shown=more[r.c]?it.rows:lastReal(it.rows,3);
-      if(real>3)hasMore=true;
+  var hs=histOf(r);
+  if(hs.items.length){
+    hs.items.forEach(function(it){
+      var real=it.rows.filter(function(x){return !isGap(x)}).length,shown=more[r.c]||hs.all?it.rows:lastReal(it.rows,3);
+      if(real>3&&!hs.all)hasMore=true;
       h+='<div class="m">'+esc(it.n)+'</div>'+shown.map(function(x){return isGap(x)?'<div class="miss">• '+esc(x.slice(1))+'</div>':'<div>• '+esc(x)+'</div>'}).join("");
     });
     if(hasMore)h+='<button class="more" data-more="'+qa(r.c)+'">'+(more[r.c]?'Show less':'Show more')+'</button>';
@@ -660,6 +683,7 @@ var pk=null,pbtn=null;
 function popState(){return pk==="g"?filt:pk==="a"?agS:fdS}
 function popList(){
   var st=popState(),q=$("popq").value.trim().toLowerCase(),L;
+  if(pk==="n"){nmList(q);return}
   if(pk==="g"){var n={};D.forEach(function(r){var e=eff(r);n[e]=(n[e]||0)+1});L=["A","B","C","D","N"].map(function(k){return {k:k,l:k==="N"?"No maintenance":k,n:n[k]||0}})}
   else L=pk==="a"?optA:optD;
   $("popl").innerHTML=L.filter(function(o){return !q||o.l.toLowerCase().indexOf(q)>-1}).map(function(o){return '<label><input type="checkbox" value="'+qa(o.k)+'"'+(st[o.k]?" checked":"")+'><span>'+esc(o.l)+'</span><i>'+num(o.n)+'</i></label>'}).join("")||'<div class="empty">Nothing found</div>';
@@ -667,20 +691,21 @@ function popList(){
 function popOpen(b){
   if(pbtn===b){popClose();return}
   popClose();pk=b.dataset.ms;pbtn=b;b.setAttribute("aria-expanded","true");
-  $("popq").value="";$("popq").hidden=pk!=="a";$("popc").textContent=pk==="g"?"Back to A–D":"Clear";popList();
+  $("popq").value="";$("popq").hidden=pk!=="a"&&pk!=="n";$("pop").style.width="";$("popc").textContent=pk==="g"?"Back to A–D":"Clear";popList();
   var P=$("pop"),R=b.getBoundingClientRect();P.hidden=false;$("popl").scrollTop=0;
   P.style.left=Math.max(8,Math.min(R.left,document.documentElement.clientWidth-P.offsetWidth-8))+window.scrollX+"px";P.style.top=R.bottom+window.scrollY+4+"px";
 }
-function popClose(){if(pbtn)pbtn.setAttribute("aria-expanded","false");pk=pbtn=null;$("pop").hidden=true}
+function popClose(){var w=pk;if(pbtn)pbtn.setAttribute("aria-expanded","false");pk=pbtn=null;$("pop").hidden=true;if(w==="n")nmDone()}
 document.querySelectorAll(".ms").forEach(function(b){b.addEventListener("click",function(){popOpen(b)})});
 $("popq").addEventListener("input",popList);
 $("popl").addEventListener("change",function(e){
+  if(pk==="n"){var nv=e.target.value,ni=nmSel.indexOf(nv);if(e.target.checked){if(ni<0)nmSel.push(nv)}else if(ni>-1)nmSel.splice(ni,1);return}
   var st=popState(),k=e.target.value;if(e.target.checked)st[k]=1;else delete st[k];
   chipsOn();agentOpts();render();
 });
-$("popc").addEventListener("click",function(){if(pk==="g")filt={A:1,B:1,C:1,D:1};else if(pk==="a")agS={};else fdS={};chipsOn();agentOpts();popList();render()});
+$("popc").addEventListener("click",function(){if(pk==="n"){nmSel=[];popList();return}if(pk==="g")filt={A:1,B:1,C:1,D:1};else if(pk==="a")agS={};else fdS={};chipsOn();agentOpts();popList();render()});
 $("popx").addEventListener("click",popClose);
-document.addEventListener("pointerdown",function(e){if(pk&&!e.target.closest("#pop")&&!e.target.closest(".ms"))popClose()});
+document.addEventListener("pointerdown",function(e){if(pk&&!e.target.closest("#pop")&&!e.target.closest(".ms")&&!e.target.closest(".nmb"))popClose()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&pk){var b=pbtn;popClose();b.focus()}});
 $("fclear").addEventListener("click",function(){
   filt={A:1,B:1,C:1,D:1};agS={};fdS={};syS={};["q","fc","fv","fr"].forEach(function(i){$(i).value=""});chipsOn();agentOpts();render();
@@ -735,8 +760,30 @@ function showPage(){
   });
   hideTip();popClose();if(cur==="f")renderF();if(cur==="h")renderCh();
 }
+/* customer name 2: a tick-list, one or more names */
+function nmBtn(a,ro){a=a.filter(function(n){return String(n).trim()});return '<button type="button" class="nin nmb" data-ms="n" aria-haspopup="true" aria-expanded="false" aria-label="Customer name 2, choose one or more"'+ro+'>'+(a.length?a.map(function(n){return '<span>'+esc(n)+'</span>'}).join(""):'<span class="ph">Customer name 2 (choose one or more)</span>')+'</button>'}
+var nmSel=[],nmId=null,nmWas="";
+function nmOpen(b){
+  if(pbtn===b){popClose();return}
+  var bx=b.closest("[data-id]"),a;popClose();
+  if(bx){var x=N.filter(function(y){return y.id===bx.dataset.id})[0];if(!x||!needWho())return;a=ordNames(x.d).slice(1)}else a=F.names.slice(1);
+  nmId=bx?bx.dataset.id:null;nmSel=a.filter(function(n){return String(n).trim()});nmWas=JSON.stringify(nmSel);
+  popOpen(b);$("pop").style.width=Math.max(300,b.offsetWidth)+"px";$("popq").focus({preventScroll:true});
+}
+function nmList(q){
+  var A=nmSel.slice(),one=nmId===null?F.names[0]:"";if(nmId!==null){var x=N.filter(function(y){return y.id===nmId})[0];one=x?ordNames(x.d)[0]:""}
+  var raw=$("popq").value.trim(),R=RAW.map(function(r){return r.n+" · "+(r.code||r.c)}).filter(function(n){return n!==one&&nmSel.indexOf(n)<0&&(!q||n.toLowerCase().indexOf(q)>-1)});
+  if(q)A=A.concat(R.slice(0,60));
+  $("popl").innerHTML=A.map(function(n){return '<label><input type="checkbox" value="'+qa(n)+'"'+(nmSel.indexOf(n)>-1?" checked":"")+'><span>'+esc(n)+'</span></label>'}).join("")+(q&&!R.length&&!nmSel.concat(one).some(function(n){return n.toLowerCase().indexOf(q)>-1})?'<label><input type="checkbox" value="'+qa(raw)+'"><span>Use “'+esc(raw)+'” (not in the list)</span></label>':"")+(q?(R.length>60?'<div class="empty" style="padding:8px">Type more to find the others</div>':""):'<div class="empty" style="padding:8px">Type a name or code to find it</div>');
+}
+function nmDone(){
+  var a=nmSel.slice(0,7),ch=JSON.stringify(a)!==nmWas,id=nmId;nmId=null;if(!ch)return;
+  if(id===null){F.names=[F.names[0]].concat(a.length?a:[""]);drawForm();return}
+  var x=N.filter(function(y){return y.id===id})[0];if(x)nSave(id,{names:[ordNames(x.d)[0]].concat(a),ord:true});renderNames();
+}
+["fnames","nlist"].forEach(function(i){$(i).addEventListener("click",function(e){var b=e.target.closest(".nmb");if(b)nmOpen(b)})});
 function drawForm(){
-  $("fnames").innerHTML=F.names.map(function(v,i){return '<input class="nin" list="cl" maxlength="200" data-fn="'+i+'" aria-label="Customer name '+(i+1)+'" placeholder="Customer name '+(i+1)+'" value="'+qa(v)+'">'}).join("");
+  $("fnames").innerHTML='<input class="nin" list="cl" maxlength="200" data-fn="0" aria-label="Customer name 1, the latest company" placeholder="Customer name 1 (latest company)" value="'+qa(F.names[0])+'">'+nmBtn(F.names.slice(1),"");
   $("fremark").value=F.remark;
   document.querySelectorAll("[data-fd]").forEach(function(b){var on=b.dataset.fd===F.decision;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
 }
@@ -771,7 +818,7 @@ function shortWhy(w){
   var t=/^(Duplicate code|Excel uses one code)/.test(w)?"Same code":/^One name/.test(w)?"Same name, different code":/^The PDF name/.test(w)?"Name not exactly the same":w;
   return t+(co.length?" ("+co.join(", ")+")":"");
 }
-function namesEditing(){var a=document.activeElement;return pdown||!!(a&&a.closest&&a.closest("#nlist")&&a.tagName==="INPUT")}
+function namesEditing(){var a=document.activeElement;return pdown||pk==="n"||!!(a&&a.closest&&a.closest("#nlist")&&a.tagName==="INPUT")}
 function renderNames(){
   drawLog();
   var L=N.filter(function(x){return !x.d.removed}).sort(function(a,b){return String(b.d.at||"").localeCompare(String(a.d.at||""))||a.id.localeCompare(b.id)});
@@ -779,10 +826,10 @@ function renderNames(){
   if(!nLoaded){$("nlist").innerHTML='<div class="box empty">Loading…</div>';return}
   var ro=dbr?"":" disabled";
   $("nlist").innerHTML=L.map(function(x){
-    var d=x.d,id=qa(x.id),dc=d.decision||"";
+    var d=x.d,id=qa(x.id),dc=d.decision||"",nn=ordNames(d);
     return '<div class="box" data-id="'+id+'"><div class="why">'+
       (dc?'<span class="tag ok">'+esc(stateOf(d,!!heldText(x.id,d)))+'</span>':'<span class="tag">Please choose</span>')+esc(shortWhy(d.why||""))+(heldText(x.id,d)?' <b>'+esc(heldText(x.id,d))+'</b>':'')+'</div>'+
-      '<div class="nms">'+(d.names||[]).map(function(n,i){return '<input class="nin" list="cl" maxlength="200" data-i="'+i+'" aria-label="Customer name '+(i+1)+'" value="'+qa(n)+'"'+ro+'>'}).join("")+'</div>'+
+      '<div class="nms">'+'<input class="nin" list="cl" maxlength="200" data-i="0" aria-label="Customer name 1, the latest company" value="'+qa(nn[0]||"")+'"'+ro+'>'+nmBtn(nn.slice(1),ro)+'</div>'+
       '<div class="fr"><button class="btn'+(dc==="same"?" on":"")+'" type="button" data-d="same" aria-pressed="'+(dc==="same")+'"'+ro+'>Same customer</button>'+
       '<button class="btn'+(dc==="separate"?" on":"")+'" type="button" data-d="separate" aria-pressed="'+(dc==="separate")+'"'+ro+'>Keep separate</button>'+
       '<button class="btn'+(dc==="related"?" on":"")+'" type="button" data-d="related" aria-pressed="'+(dc==="related")+'"'+ro+'>Related company</button>'+
@@ -801,19 +848,18 @@ function nSave(id,ch){
   $("nstat").textContent="· saving…";
   dbr.doc("names/"+id).update(ch).then(function(){$("nstat").textContent="· saved"}).catch(function(e){$("nstat").textContent="· could not save ("+(e&&e.code||"error")+")"});
 }
-$("fnames").addEventListener("input",function(e){F.names[+e.target.dataset.fn]=e.target.value});
+$("fnames").addEventListener("input",function(e){if(e.target.dataset.fn)F.names[0]=e.target.value});
 $("fremark").addEventListener("input",function(){F.remark=this.value});
-$("fmore").addEventListener("click",function(){if(F.names.length<8){F.names.push("");drawForm();$("fnames").lastChild.focus()}});
 document.querySelectorAll("[data-fd]").forEach(function(b){b.addEventListener("click",function(){F.decision=b.dataset.fd;drawForm()})});
 $("fadd").addEventListener("click",function(){
-  var nm=F.names.map(function(x){return x.trim()}).filter(Boolean),m=$("fmsg"),btn=this;
-  if(nm.length<2){m.textContent="Please fill in at least two names.";return}
+  var nm=F.names.map(function(x){return x.trim()}).filter(function(x,i,a){return x&&a.indexOf(x)===i}),m=$("fmsg"),btn=this;if(!F.names[0].trim()){m.textContent="Please fill in customer name 1, the latest company.";return}
+  if(nm.length<2){m.textContent="Please choose at least one name in customer name 2.";return}
   if(!F.decision){m.textContent="Please choose Same customer, Keep separate or Related company.";return}
   if(!dbr){m.textContent="Not connected yet. Please try again in a moment.";return}
   if(!needWho())return;
   btn.disabled=true;m.textContent="Saving…";
   var id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  dbr.doc("names/"+id).set({names:nm,decision:F.decision,remark:F.remark.trim(),why:"",done:false,at:new Date().toISOString(),log:[entry("Added",DN[F.decision],F.remark.trim())]}).then(function(){
+  dbr.doc("names/"+id).set({names:nm,ord:true,decision:F.decision,remark:F.remark.trim(),why:"",done:false,at:new Date().toISOString(),log:[entry("Added",DN[F.decision],F.remark.trim())]}).then(function(){
     F={names:["",""],decision:"",remark:""};drawForm();m.textContent="Added.";btn.disabled=false;
   }).catch(function(e){m.textContent="Could not save ("+(e&&e.code||"error")+"). Your names are still here.";btn.disabled=false});
 });
@@ -832,7 +878,7 @@ function askName(bx,dc){
 $("nlist").addEventListener("click",function(e){
   var bx=e.target.closest("[data-id]");if(!bx)return;var id=bx.dataset.id;
   if((e.target.dataset.d||e.target.hasAttribute("data-del"))&&!who()){askName(bx,e.target.dataset.d);return}
-  if(e.target.dataset.d){delId=null;nSave(id,{decision:e.target.dataset.d});renderNames()}
+  if(e.target.dataset.d){delId=null;var xx=N.filter(function(y){return y.id===id})[0];nSave(id,{decision:e.target.dataset.d,names:ordNames(xx.d),ord:true});renderNames()}
   else if(e.target.hasAttribute("data-del")){
     if(delId!==id){delId=id;renderNames();return}
     delId=null;nSave(id,{removed:true});renderNames();
@@ -843,7 +889,7 @@ $("nlist").addEventListener("change",function(e){
   var bx=e.target.closest("[data-id]");if(!bx)return;var id=bx.dataset.id,x=N.filter(function(y){return y.id===id})[0];if(!x)return;
   if(!needWho()){renderNames();return}
   if(e.target.hasAttribute("data-r"))nSave(id,{remark:e.target.value.trim()});
-  else if(e.target.dataset.i){var a=(x.d.names||[]).slice();a[+e.target.dataset.i]=e.target.value.trim();nSave(id,{names:a})}
+  else if(e.target.dataset.i){var a=ordNames(x.d);a[+e.target.dataset.i]=e.target.value.trim();nSave(id,{names:a,ord:true})}
 });
 $("nlist").addEventListener("focusout",function(){setTimeout(function(){if(npend&&!namesEditing()){npend=false;renderNames()}},150)});
 /* ---- Follow up: "fbase/<month>" holds what came from the follow-up Excel, "follow/<month>_<customer>" what is typed here */
