@@ -865,7 +865,8 @@ function fuRows(ym){
     var rs=e.remark?fuCls(e.remark):"";if(rs==="Pending"&&ren)rs="Success";
     var s=e.status||rs||(b&&b.s!=="Pending"?b.s:"")||(ren?"Success":"Pending");
     out.push({id:ym+"_"+c,c:c,ym:ym,n:r?r.n:(b&&b.n)||c,L:L,ag:r?ag(r):"",s:s,ren:ren,auto:ren&&!e.status&&fuCls(e.remark)!=="Success"&&(!b||b.s==="Pending"),
-      behind:s==="Success"&&!ren,r:e.remark!==undefined?e.remark:(b&&b.r)||"",w:e.staff!==undefined?e.staff:(b&&b.w)||"",q:e.qno||"",d:e.next||"",isNew:!b});
+      behind:s==="Success"&&!ren,r:e.remark!==undefined?e.remark:(b&&b.r)||(!b&&s==="Pending"?"Request quotation":""), /* a customer the list adds by itself starts at Request quotation */
+      w:e.staff!==undefined?e.staff:(b&&b.w)||"",q:e.qno||"",d:e.next||"",isNew:!b});
   }
   ((FB[ym]&&FB[ym].rows)||[]).forEach(function(b){push(b.c,b)});
   Object.keys(FE).forEach(function(k){if(k.slice(0,8)===ym+"_")push(k.slice(8),null)});
