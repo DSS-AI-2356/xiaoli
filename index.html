@@ -893,10 +893,16 @@ function dmy(d){return d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4)}
 $("futx").addEventListener("click",function(){
   var L=fuAsk(),left=fuRows(fuM).filter(function(x){return x.s==="Pending"}).length-L.length,m=$("futm");
   if(!L.length){m.textContent="No customer needs a quotation request in this month.";return}
-  var t="Request quotation - "+mon(fuAdd(fuM,-1))+"\r\n"+L.length+(L.length===1?" customer":" customers")+"\r\n\r\n"+L.map(function(x,i){
-    var d=[];x.L.forEach(function(y){var v=y.due?dmy(y.due):mon(x.ym);if((!y.due||y.due.slice(0,7)<=x.ym)&&d.indexOf(v)<0)d.push(v)});
-    return (i+1)+". "+x.n.replace(/\s+/g," ").trim()+"\r\n   Expired date: "+(d.join(", ")||mon(x.ym));
-  }).join("\r\n\r\n")+"\r\n";
+  /* one block for each expired date, then one list for each system */
+  var B={},O=["SQL Payroll","AutoCount","SQL Accounting","FingerTec","ServerLink"];
+  L.forEach(function(x){
+    var Y=x.L.filter(function(y){return !y.due||y.due.slice(0,7)<=x.ym});if(!Y.length)Y=[{n:x.L.length?x.L[0].n:"Yearly",due:""}];
+    Y.forEach(function(y){var k=y.due&&y.due.slice(0,7)===x.ym?y.due:x.ym;B[k]=B[k]||{};(B[k][y.n]=B[k][y.n]||[]).push(x.n.replace(/\s+/g," ").trim())});
+  });
+  function rank(n){var i=O.indexOf(n);return i<0?99:i}
+  var t=Object.keys(B).sort(function(a,b){return b.length-a.length||a.localeCompare(b)}).map(function(k){
+    return "Expired date: "+(k.length>7?dmy(k):mon(k))+"\r\n\r\n"+Object.keys(B[k]).sort(function(a,b){return rank(a)-rank(b)||a.localeCompare(b)}).map(function(n){return n+(n==="Yearly"?" maintenance":" yearly maintenance")+"\r\n"+B[k][n].join("\r\n")}).join("\r\n\r\n");
+  }).join("\r\n\r\n\r\n")+"\r\n";
   saveText("Request quotation "+mon(fuAdd(fuM,-1))+".txt",t).then(function(){m.textContent=L.length+" in the file."+(left?" "+left+" pending left out: the remark shows it is past this step or on hold.":"")}).catch(function(e){m.textContent="The file was not saved ("+(e&&e.code||"cancelled")+")."});
 });
 function fuGo(m){$("futm").textContent="";fuM=m;fuCap=60;renderF()}
