@@ -1000,7 +1000,7 @@ function fuStart(db){
   db.collection("fbase").onSnapshot(function(s){FB={};s.docs.forEach(function(d){FB[d.id]=d.data()});fuGot.b=1;fuOk=!!fuGot.f;renderF()},err);
   db.collection("follow").onSnapshot(function(s){FE={};s.docs.forEach(function(d){FE[d.id]=d.data()});fuGot.f=1;fuOk=!!fuGot.b;renderF()},err);
 }
-/* ---- Chart: the yearly quotation report, drawn at the size and in the colours of the Excel sheet "Chart 2026" ---- */
+/* ---- Chart: the yearly quotation report, drawn at the size and in the colours of the Google sheet "Chart 2026" ---- */
 var chY=todayStr.slice(0,4),CHS=["AutoCount","SQL Accounting","SQL Payroll"];
 /* counted like the Excel: one line for each customer and system; NIL is left out */
 function chCount(ym){
@@ -1024,27 +1024,33 @@ function chData(Y){
   });
 }
 function chSvg(Y,A){
-  var W=1463,H=744,o=[],c0=189,cw=106,y=88;
-  function T(x,yy,t,s,a,f){o.push('<text x="'+x+'" y="'+yy+'" font-size="'+s+'"'+(a?' text-anchor="'+a+'"':'')+' fill="'+(f||"#000000")+'">'+esc(t)+'</text>')}
-  T(3,23.500,"Account Team Yearly Maintenance Quotation Analysis",14.67);T(3,57.500,"Year : "+Y,14.67);
-  [["Quote On Month","m",33],["Success","s",33,"#D9EAD3"],["Pending","p",33,"#EFEFEF"],["Reject","r",33,"#F4CCCC"],["Expected Successful Case","e",33],["Total Quotation","t",33],["Actual Success Percentage","pc",41]].forEach(function(R){
-    var h=R[2],b=y+h/2+5;if(R[3])o.push('<rect x="'+(c0+1)+'" y="'+y+'" width="'+cw*12+'" height="'+h+'" fill="'+R[3]+'"/>');
-    T(4,b,R[0],14.67);A.forEach(function(d,i){var x=c0+1+cw*i;if(R[1]==="m")T(x+3,b,d.m,14.67);else T(x+cw-3,b,d[R[1]],14.67,"end")});
-    o.push('<path d="M1 '+(y+.5)+'H'+(c0+1.5+cw*12)+'M1 '+(y+h+.5)+'H'+(c0+1.5+cw*12)+'" stroke="#000" fill="none"/>');y+=h;
+  var W=1398,H=744,o=[],c0=184,cw=101,y=88;
+  function T(x,yy,t,s,a,f,more){o.push('<text x="'+x+'" y="'+yy+'" font-size="'+s+'"'+(a?' text-anchor="'+a+'"':'')+' fill="'+(f||"#000000")+'"'+(more||"")+'>'+esc(t)+'</text>')}
+  T(3,23.5,"Account Team Yearly Maintenance Quotation Analysis",14.67);T(3,57.5,"Year : "+Y,14.67);
+  [["Quote On Month","m",33],["Success","s",33,"#D9EAD3","#D4EDBC","#11734B"],["Pending","p",33,"#EFEFEF","#E8EAED","#000000"],["Reject","r",33,"#F4CCCC","#B10202","#FFCFC9"],["Expected Successful Case","e",33],["Total Quotation","t",33],["Actual Success Percentage","pc",41]].forEach(function(R){
+    var h=R[2],b=y+h/2+5;if(R[3])o.push('<rect x="'+c0+'" y="'+y+'" width="'+cw*12+'" height="'+h+'" fill="'+R[3]+'"/>');
+    if(R[4]){o.push('<rect x="10" y="'+(y+8)+'" width="165" height="17.5" rx="8.75" fill="'+R[4]+'"/><path d="M159 '+(y+14)+'h10l-5 5z" fill="'+R[5]+'"/>');T(16,b,R[0],14.67,"",R[5])}
+    else T(4,b,R[0],14.67);
+    A.forEach(function(d,i){var x=c0+cw*i;if(R[1]==="m")T(x+4,b,d.m,14.67);else T(x+cw-3,b,d[R[1]],14.67,"end")});
+    o.push('<path d="M0 '+(y+.5)+'H'+(c0+1+cw*12)+'M0 '+(y+h+.5)+'H'+(c0+1+cw*12)+'" stroke="#000" fill="none"/>');y+=h;
   });
-  var v="M1.5 88V"+(y+.5);for(var i=0;i<13;i++)v+="M"+(c0+1.5+cw*i)+" 88V"+(y+.5);o.push('<path d="'+v+'" stroke="#000" fill="none"/>');
-  /* chart: 1290 x 371 px, from the Excel drawing */
-  var X0=47,Y0=371,l=X0+48,r=X0+1079,t=Y0+70,b=Y0+340,mx=Math.max.apply(null,A.map(function(d){return Math.max(d.s,d.p,d.r,d.e)}).concat(1))*1.05,st=1;
-  [1,2,5,10,20,50,100,200,500].some(function(k){st=k;return mx/k<=10});var top=Math.ceil(mx/st)*st;
+  var v="M.5 88V"+(y+.5);for(var i=0;i<13;i++)v+="M"+(c0+.5+cw*i)+" 88V"+(y+.5);o.push('<path d="'+v+'" stroke="#000" fill="none"/>');
+  /* chart: sizes, places and colours measured from the Google Sheets chart */
+  var l=92,r=1320,t=452.5,b=705.5,mx=Math.max.apply(null,A.map(function(d){return Math.max(d.s,d.p,d.r,d.e)}).concat(1)),st=1;
+  [1,2,5,10,25,50,100,250,500].some(function(k){st=k;return mx/k<=4});var top=Math.ceil(mx/st)*st;
   function px(i){return l+(r-l)*i/11}function py(n){return b-(b-t)*n/top}
-  o.push('<rect x="'+(X0+.5)+'" y="'+(Y0+.5)+'" width="1289" height="370" fill="#FFFFFF" stroke="#D9D9D9"/>');
-  T(X0+645,Y0+43,"Year "+Y,24,"middle","#757575");
-  for(var g=0;g<=top;g+=st){var gy=Math.round(py(g))+.5;o.push('<path d="M'+l+' '+gy+'H'+r+'" stroke="#B7B7B7"/>');T(l-5,gy+4,g,13.33,"end")}
-  var S=[["s","#70AD47",2,"","Success"],["p","#999999",1,"","Pending"],["r","#980000",2,"","Reject"],["e","#CFE2F3",2,' stroke-dasharray="2 2"',"Expected Successful Case"]];
-  S.forEach(function(s){o.push('<path d="M'+l+' '+b+A.map(function(d,i){return "L"+px(i).toFixed(1)+" "+py(d[s[0]]).toFixed(1)}).join("")+'L'+r+' '+b+'Z" fill="'+s[1]+'" fill-opacity="0.3" stroke="'+s[1]+'" stroke-width="'+s[2]+'"'+s[3]+'/>')});
-  S.slice(0,3).forEach(function(s){A.forEach(function(d,i){T(px(i).toFixed(1),(py(d[s[0]]/2)+4.500).toFixed(1),d[s[0]],13.33,"middle")})});
-  A.forEach(function(d,i){T(px(i).toFixed(1),b+16,d.m,13.33,"middle")});
-  S.forEach(function(s,i){var ly=Y0+157+i*18.600;o.push('<rect x="'+(X0+1119)+'" y="'+(ly-4.500)+'" width="9" height="9" fill="'+s[1]+'" fill-opacity="0.3" stroke="'+s[1]+'"'+(s[3]?' stroke-dasharray="2 1"':'')+'/>');T(X0+1132,ly+4.500,s[4],13.33,"","#1A1A1A")});
+  o.push('<rect x="48.5" y="370.5" width="1291" height="372" fill="#FFFFFF" stroke="#999999"/>');
+  T(67,406,"Year "+Y,20,"","#757575");
+  var S=[["s","#70AD47","Success",521,535],["p","#999999","Pending",594,608],["r","#980000","Reject",669,683],["e","#CFE2F3","Expected Successful Case",0,750]];
+  S.forEach(function(s){o.push(s[3]?'<circle cx="'+s[3]+'" cy="428" r="6" fill="'+s[1]+'"/>':'<path d="M729.5 426h4v4h-4zM738.5 426h4v4h-4z" fill="'+s[1]+'"/>');T(s[4],432,s[2],12,"","#1A1A1A")});
+  for(var g=0;g<=top;g+=st){var gy=Math.round(py(g)-.5)+.5;if(g)o.push('<path d="M'+l+' '+gy+'H'+r+'" stroke="#CCCCCC"/>');T(l-6,gy+4,g,12,"end")}
+  function line(k){return A.map(function(d,i){return (i?"L":"M")+px(i).toFixed(1)+" "+py(d[k]).toFixed(1)}).join("")}
+  o.push('<clipPath id="chc"><rect x="'+l+'" y="'+(t-20)+'" width="'+(r-l)+'" height="'+(b-t+20)+'"/></clipPath><g clip-path="url(#chc)">');
+  S.forEach(function(s){o.push('<path d="'+line(s[0])+'L'+r+' '+b+'L'+l+' '+b+'Z" fill="'+s[1]+'" fill-opacity="0.3"/>')});
+  S.forEach(function(s){o.push('<path d="'+line(s[0])+'" fill="none" stroke="'+s[1]+'" stroke-width="2"'+(s[3]?'':' stroke-dasharray="2 3"')+'/>');if(s[3])A.forEach(function(d,i){o.push('<circle cx="'+px(i).toFixed(1)+'" cy="'+py(d[s[0]]).toFixed(1)+'" r="6" fill="'+s[1]+'"/>')})});
+  o.push('</g><path d="M'+l+' '+b+'H'+r+'" stroke="#333333"/>');
+  S.slice(0,3).forEach(function(s){A.forEach(function(d,i){T(px(i).toFixed(1),(py(d[s[0]])-17.7).toFixed(1),d[s[0]],12,"middle",s[1],' font-family="Roboto, Arial, sans-serif" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" paint-order="stroke"')})});
+  A.forEach(function(d,i){T(px(i).toFixed(1),721,d.m,12,"middle")});
   return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="Calibri, Carlito, Arial, sans-serif" role="img" aria-label="Yearly maintenance quotation report '+Y+'"><rect width="'+W+'" height="'+H+'" fill="#FFFFFF"/>'+o.join("")+'</svg>';
 }
 function renderCh(){
@@ -1058,7 +1064,7 @@ $("chy").addEventListener("change",function(){chY=this.value;$("chm").textConten
 /* the report as a picture, k times its size */
 function chDraw(k,ok,bad){
   var im=new Image();im.onerror=bad;
-  im.onload=function(){var c=document.createElement("canvas");c.width=1463*k;c.height=744*k;var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.scale(k,k);g.drawImage(im,0,0);ok(c)};
+  im.onload=function(){var c=document.createElement("canvas");c.width=1398*k;c.height=744*k;var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.scale(k,k);g.drawImage(im,0,0);ok(c)};
   im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(chSvg(chY,chData(chY)));
 }
 /* one A4 page on its side with the picture in the middle */
