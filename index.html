@@ -245,7 +245,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
       </div>
       <p id="fmsg" role="status" style="margin:8px 0 0"></p>
     </div>
-    <p class="sub">The customer list changes straight away: Same customer becomes one row, Related company goes into the details of the latest company (an old company that still has maintenance keeps its own row), Keep separate stays as it is. To undo, choose again. Every choice is kept in the record at the bottom.</p>
+    <p class="sub">The customer list changes straight away: Same customer becomes one row, Related company becomes one row under the latest company, and its invoices are in the details with the company name behind them, Keep separate stays as it is. To undo, choose again. Every choice is kept in the record at the bottom.</p>
     <div class="box fr"><label for="who" style="font-size:14px;font-weight:600">Your name</label><input class="nin" id="who" maxlength="40" placeholder="Needed for the record" autocomplete="off"><span id="whomsg" class="miss" role="status"></span></div>
     <div id="nlist"></div>
     <div class="box"><h2>Record</h2><div id="nlog"></div></div>
@@ -884,7 +884,7 @@ function renderNames(){
 }
 function nSave(id,ch){
   var x=N.filter(function(y){return y.id===id})[0];if(!x||!dbr)return;
-  ch.done=false;
+  ch.done=false;if(ch.decision==="related")ch.one=true;
   if(ch.decision!==undefined&&ch.decision!==(x.d.decision||""))ch.log=(x.d.log||[]).concat(entry(DN[x.d.decision||""],DN[ch.decision])).slice(-40);
   else if(ch.remark!==undefined&&ch.remark!==(x.d.remark||""))ch.log=(x.d.log||[]).concat(entry("Remark: "+(x.d.remark||"–"),ch.remark||"–")).slice(-40);
   else if(ch.names)ch.log=(x.d.log||[]).concat(entry("Names: "+(x.d.names||[]).join(" + "),ch.names.join(" + "))).slice(-40);
@@ -904,7 +904,7 @@ $("fadd").addEventListener("click",function(){
   if(!needWho())return;
   btn.disabled=true;m.textContent="Saving…";
   var id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  dbr.doc("names/"+id).set({names:nm,ord:true,decision:F.decision,remark:F.remark.trim(),why:"",done:false,at:new Date().toISOString(),log:[entry("Added",DN[F.decision],F.remark.trim())]}).then(function(){
+  dbr.doc("names/"+id).set({names:nm,ord:true,decision:F.decision,one:F.decision==="related",remark:F.remark.trim(),why:"",done:false,at:new Date().toISOString(),log:[entry("Added",DN[F.decision],F.remark.trim())]}).then(function(){
     F={names:["",""],decision:"",remark:""};drawForm();m.textContent="Added.";btn.disabled=false;
   }).catch(function(e){m.textContent="Could not save ("+(e&&e.code||"error")+"). Your names are still here.";btn.disabled=false});
 });
