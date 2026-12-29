@@ -1032,12 +1032,12 @@ function dmy(d){return d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4)}
 $("futx").addEventListener("click",function(){
   var L=fuAsk(),m=$("futm");
   if(!L.length){m.textContent="No pending customer in this month.";return}
-  /* one part for each company, then one block for each expired date, then one list for each system (or set of systems) */
+  /* one part for each company, then one expired month, then one list for each system (or set of systems) */
   var B={},O=["SQL Payroll","AutoCount","SQL Accounting","FingerTec","ServerLink"],CO=["DSS","DAIT","DP","Company not known"];
   function rank(n){var i=O.indexOf(n);return i<0?99:i}
   L.forEach(function(x){
     var Y=x.L.filter(function(y){return !y.due||y.due.slice(0,7)<=x.ym}),rc=coRem(x.r),G={};if(!Y.length)Y=[{n:x.L.length?x.L[0].n:"Yearly",due:"",co:x.L.length?x.L[0].co:""}];
-    Y.forEach(function(y){var c=rc||y.co||CO[3],k=y.due&&y.due.slice(0,7)===x.ym?y.due:x.ym,g=c+"|"+k;(G[g]=G[g]||[]).push(y.n)});
+    Y.forEach(function(y){var c=rc||y.co||CO[3],g=c+"|"+x.ym;G[g]=G[g]||[];if(G[g].indexOf(y.n)<0)G[g].push(y.n)});
     Object.keys(G).forEach(function(g){
       var c=g.split("|")[0],k=g.split("|")[1],N=G[g].sort(function(a,b){return (a==="AutoCount"?-1:rank(a))-(b==="AutoCount"?-1:rank(b))||a.localeCompare(b)}),t=N.length>1?N.slice(0,-1).join(", ")+" & "+N[N.length-1]:N[0];
       B[c]=B[c]||{};B[c][k]=B[c][k]||{};(B[c][k][t]=B[c][k][t]||{o:N.length>1?100*N.length:rank(t),L:[]}).L.push(x.n.replace(/\s+/g," ").trim());
@@ -1046,7 +1046,7 @@ $("futx").addEventListener("click",function(){
   var t=CO.filter(function(c){return B[c]}).map(function(c){
     return "========== "+c+" ==========\r\n\r\n"+Object.keys(B[c]).sort(function(a,b){return b.length-a.length||a.localeCompare(b)}).map(function(k){
       var T=B[c][k];
-      return "Expired date: "+(k.length>7?dmy(k):mon(k))+"\r\n\r\n"+Object.keys(T).sort(function(a,b){return T[a].o-T[b].o||a.localeCompare(b)}).map(function(n){return n+(n==="Yearly"?" maintenance":" yearly maintenance")+"\r\n"+T[n].L.join("\r\n")}).join("\r\n\r\n");
+      return "Expired date: "+mon(k)+"\r\n\r\n"+Object.keys(T).sort(function(a,b){return T[a].o-T[b].o||a.localeCompare(b)}).map(function(n){return n+(n==="Yearly"?" maintenance":" yearly maintenance")+"\r\n"+T[n].L.join("\r\n")}).join("\r\n\r\n");
     }).join("\r\n\r\n\r\n");
   }).join("\r\n\r\n\r\n")+"\r\n";
   saveText("Request quotation "+mon(fuAdd(fuM,-1))+".txt",t).then(function(){m.textContent=L.length+" pending customers in the file."}).catch(function(e){m.textContent="The file was not saved ("+(e&&e.code||"cancelled")+")."});
