@@ -123,6 +123,7 @@ tr.rel td{background:var(--bbg)}
 tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px solid var(--accent)}
 @media(max-width:760px){tr.rel td,tr.rel.r1 td,tr.rel.r9 td{background:none;border:0}tr.row.rel{border-color:var(--accent);background:var(--bbg);margin-bottom:0;border-radius:0}tr.row.rel.r1{border-radius:12px 12px 0 0}tr.row.rel.r9{margin-bottom:10px;border-radius:0 0 12px 12px}tr.row.rel.r1.r9{border-radius:12px}}
 .lg{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.lg:last-child{border:0}#nlog{max-height:420px;overflow:auto}#who{max-width:280px}
+.prg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start}.prg .box{margin:0}.prr{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.prr b{white-space:nowrap}.prr small{display:block;color:var(--c);font-size:12px;margin-top:2px}.prh{margin:14px 0 0;font-size:12px;font-weight:700;color:var(--muted)}.box .prn{margin:10px 0 0}
 .nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .nav a{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
 .nav a[aria-current]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
@@ -192,7 +193,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <p class="sub">Yearly maintenance customers · hover over the end date (or press Details) to see past renewals<br><span id="status">Loading…</span> <span id="nstat"></span> <button class="dt" id="edbtn" hidden>Enable editing</button> <button class="dt" id="cpbtn" hidden>Change password</button></p>
   <div id="cpbox" class="box" hidden><p>Choose a new password of at least 8 characters. The data is locked again with it, and the old password stops working for everyone.</p><form id="cpform"><input type="password" id="cp1" placeholder="New password" aria-label="New password" autocomplete="new-password"><input type="password" id="cp2" placeholder="New password again" aria-label="New password again" autocomplete="new-password"><button class="btn go" type="submit" id="cpgo">Change password</button></form><div id="cpmsg" class="gmsg" role="status"></div></div>
   <div id="edbox" class="box" hidden><p>Paste a GitHub token that can write only to DSS-AI-2356/xiaoli. It is locked with the password, and editing then works for everyone who has the password.</p><form id="edform"><input type="password" id="edtok" placeholder="GitHub token (github_pat_…)" aria-label="GitHub token" autocomplete="off"><button class="btn go" type="submit">Save token</button></form><div id="edmsg" class="gmsg" role="status"></div></div>
-  <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a><a href="#followup" id="nav-f">Follow up</a><a href="#chart" id="nav-h">Chart</a></nav>
+  <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a><a href="#followup" id="nav-f">Follow up</a><a href="#chart" id="nav-h">Chart</a><a href="#price" id="nav-p">Price</a></nav>
   <section id="pg-c">
   <div class="stats" id="stats"></div>
   <div class="tools">
@@ -253,6 +254,10 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <section id="pg-h" hidden>
     <div class="fr" style="margin-bottom:12px"><select class="asel" id="chy" aria-label="Year"></select><button class="btn go" type="button" id="chp" hidden>Save as PDF</button><button class="btn go" type="button" id="chs" hidden>Save as picture</button><span id="chm" class="why" role="status" style="margin:0"></span></div>
     <div id="chb" tabindex="0" aria-label="Report"></div>
+  </section>
+  <section id="pg-p" hidden>
+    <p class="sub">Yearly maintenance prices, for reference. Prices are in RM.</p>
+    <div class="prg" id="prb"></div>
   </section>
   <section id="pg-f" hidden>
     <p class="sub">Quotation follow up, by the month the quotation is requested: one month before the maintenance ends. Customers come from the list by themselves, and turn to Success when the end date is renewed.</p>
@@ -324,7 +329,7 @@ function unlock(pw,quiet){
   el("gmsg").textContent=quiet?"":"Checking…";
   return file("data.enc.json").then(function(B){if(!B)throw {code:"load"};return open_(pw,B)}).then(function(P){
     PW=pw;try{sessionStorage.setItem("xlpw",pw)}catch(e){}
-    P.rows.forEach(function(r){S.maintenance[r.c]=r});S.meta.sync={updatedAt:P.updatedAt};S.notes=P.notes||{};S.names=P.names||{};S.fbase=P.fbase||{};S.follow=P.follow||{};
+    P.rows.forEach(function(r){S.maintenance[r.c]=r});S.meta.sync={updatedAt:P.updatedAt};S.meta.price=P.prices||null;S.notes=P.notes||{};S.names=P.names||{};S.fbase=P.fbase||{};S.follow=P.follow||{};
     document.body.classList.remove("locked");ready();
     return file("key.enc.json").then(function(k){return k?open_(pw,k).then(function(o){GH=o.t}):null}).catch(function(){}).then(edits).then(function(f){overlay(f.o)}).catch(function(e){el("nstat").textContent="· saved changes could not be loaded"}).then(function(){canEdit(!!GH)});
   }).catch(function(e){try{sessionStorage.removeItem("xlpw")}catch(x){}el("gmsg").textContent=quiet?"":(e&&e.code==="load"?"Could not load the data. Please try again.":"Wrong password.")});
@@ -798,12 +803,20 @@ function custOpts(){
   $("cl").innerHTML=RAW.map(function(r){return '<option value="'+qa(r.n+" · "+(r.code||r.c))+'">'}).join("");
 }
 function showPage(){
-  var h=location.hash,cur=h==="#names"?"n":(h==="#followup"&&$("pg-f"))?"f":h==="#chart"?"h":(h==="#github"&&$("pg-g"))?"g":"c";
-  ["c","n","f","h","g"].forEach(function(k){
+  var h=location.hash,cur=h==="#names"?"n":(h==="#followup"&&$("pg-f"))?"f":h==="#chart"?"h":h==="#price"?"p":(h==="#github"&&$("pg-g"))?"g":"c";
+  ["c","n","f","h","p","g"].forEach(function(k){
     var pg=$("pg-"+k),nv=$("nav-"+k);if(!pg)return;
     pg.hidden=k!==cur;if(k===cur)nv.setAttribute("aria-current","page");else nv.removeAttribute("aria-current");
   });
-  hideTip();popClose();if(cur==="f")renderF();if(cur==="h")renderCh();
+  hideTip();popClose();if(cur==="f")renderF();if(cur==="h")renderCh();if(cur==="p")renderPr();
+}
+/* Price page: "meta/price" holds the lists. They are never written in this file, because the GitHub copy of the page is public. */
+var PR=null,prLoaded=false;
+function renderPr(){
+  var L=PR&&PR.lists||[];
+  $("prb").innerHTML=L.length?L.map(function(x){
+    function rows(a,add){return (a||[]).map(function(r){return '<div class="prr"><span>'+esc(r.n)+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</span><b>'+(add?"+ ":"")+'RM '+num(r.v)+'</b></div>'}).join("")}
+    return '<div class="box"><h2>'+esc(x.name)+'</h2>'+rows(x.base)+(x.add&&x.add.length?'<div class="prh">Add on</div>'+rows(x.add,true):'')+(x.note?'<p class="prn">'+esc(x.note)+'</p>':'')+(x.ex?'<p class="prn"><b>Example:</b> '+esc(x.ex)+'</p>':'')+'</div>'}).join(""):'<div class="empty">'+(prLoaded?"No prices yet.":"Loading…")+'</div>';
 }
 /* customer name 2: a tick-list, one or more names */
 function nmBtn(a,ro){a=a.filter(function(n){return String(n).trim()});return '<button type="button" class="nin nmb" data-ms="n" aria-haspopup="true" aria-expanded="false" aria-label="Customer name 2, choose one or more"'+ro+'>'+(a.length?a.map(function(n){return '<span>'+esc(n)+'</span>'}).join(""):'<span class="ph">Customer name 2 (choose one or more)</span>')+'</button>'}
@@ -1248,6 +1261,7 @@ try{
       if(!synced)setStatus(RAW.length?"":"No data yet · waiting for the opening Excel");
       if(editing()){pend=true}else{draw()}
     },function(e){loaded=true;clearTimeout(tm);setStatus("Data unavailable ("+(e&&e.code||"error")+")")});
+    db.doc("meta/price").onSnapshot(function(sn){PR=sn&&sn.exists?sn.data():null;prLoaded=true;renderPr()},function(){});
     db.doc("meta/sync").onSnapshot(function(sn){
       var d=sn&&sn.exists?sn.data():null;
       if(d&&d.updatedAt){synced=true;setStatus("Data updated "+fmtTime(d.updatedAt))}
