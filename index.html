@@ -299,10 +299,13 @@ var db={collection:function(k){return {onSnapshot:function(f){(subs[k]=subs[k]||
   doc:function(p){var x=p.split("/"),k=x[0],id=x[1];return {
     onSnapshot:function(f){f(snap(id,S[k][id]))},
     set:function(d){return change(k,id,d,function(){return d})},
-    update:function(d){var full=Object.assign({},S[k][id],d);return change(k,id,full,function(o){return Object.assign({},o||full,d)})},
+    update:function(d){var was=S[k][id],full=Object.assign({},was,d);return change(k,id,full,function(o){return Object.assign({},newer(k,was,o)?full:o||full,d)})},
     delete:function(){return change(k,id,null,function(){return null})}}}};
 window.claude={use:function(){return done.then(function(){return db})}};
-function overlay(o){["notes","names","follow"].forEach(function(k){Object.keys(o[k]||{}).forEach(function(i){if(o[k][i]===null)delete S[k][i];else S[k][i]=o[k][i]});fire(k)})}
+/* a choice on the names page: the one made last wins, whether it was made here or came with the locked data */
+function chosen(d){var g=d&&d.log;return g&&g.length?String(g[g.length-1].t||""):""}
+function newer(k,a,b){return k==="names"&&!!a&&!!b&&chosen(a)>chosen(b)}
+function overlay(o){["notes","names","follow"].forEach(function(k){Object.keys(o[k]||{}).forEach(function(i){var v=o[k][i];if(v===null)delete S[k][i];else if(!newer(k,S[k][i],v))S[k][i]=v});fire(k)})}
 function canEdit(on){window.__setWrite(on);el("edbtn").hidden=false;el("edbtn").textContent=on?"Change token":"Enable editing";if(on)el("edbox").hidden=true;el("cpbtn").hidden=!on}
 /* one commit for all files, so there is never a mix of old and new password */
 function api(m,p,b){return fetch("https://api.github.com/repos/"+REPO+"/git/"+p,{method:m,cache:"no-store",headers:{Authorization:"Bearer "+GH,Accept:"application/vnd.github+json"},body:b?JSON.stringify(b):undefined}).then(function(r){if(!r.ok)throw {code:"github "+r.status};return r.json()})}
