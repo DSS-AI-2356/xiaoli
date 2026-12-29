@@ -534,7 +534,7 @@ var REL={},HID={};
 function shown(){return D.filter(function(r){return !HID[r.c]})}
 function oldTxt(r){var x=REL[r.c];return x&&x.id===r.c?x.old.map(function(o){return o.n+" "+(o.code||o.c)}).join(" "):""}
 function regroup(){
-  var par={},miss={};REL={};HID={};
+  var par={},miss={},one={};REL={};HID={};
   function top(c){while(par[c]!==c)c=par[c];return c}
   live().forEach(function(x){
     if(x.d.decision!=="related")return;var first=null,lost=[];
@@ -543,6 +543,8 @@ function regroup(){
       var c=findC(n);if(!c){lost.push(cutName(n));return}
       if(GONE[c])c=GONE[c];
       if(par[c]===undefined)par[c]=c;
+      /* "one": the whole group is one row, also when an older company still has maintenance */
+      if(x.d.one)one[c]=1;
       if(first===null)first=c;else if(top(c)!==top(first))par[top(c)]=top(first);
     });
     if(first!==null&&lost.length)miss[first]=(miss[first]||[]).concat(lost);
@@ -552,7 +554,7 @@ function regroup(){
   Object.keys(miss).forEach(function(c){var g=G[top(c)];g.x=g.x.concat(miss[c])});
   Object.keys(G).forEach(function(t){var g=G[t];g.m=g.m.filter(function(c){return by[c]});if(g.m.length+g.x.length<2)return;
     g.m.forEach(function(c){REL[c]={id:t,old:g.m.filter(function(y){return y!==t}).map(function(y){return by[y]}),names:g.m.filter(function(y){return y!==c}).map(function(y){return by[y].n}).concat(g.x.map(function(y){return y+" (not in the list)"}))}});
-    g.m.forEach(function(c){if(c!==t&&by[t]&&!by[c].wait&&(DUE[c]||"")<todayStr)HID[c]=1})});
+    g.m.forEach(function(c){if(c!==t&&by[t]&&!by[c].wait&&(one[c]||(DUE[c]||"")<todayStr))HID[c]=1})});
 }
 /* the whole group moves up to where its first company is */
 function together(rows){
