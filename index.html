@@ -1046,7 +1046,7 @@ $("futx").addEventListener("click",function(){
   var t=CO.filter(function(c){return B[c]}).map(function(c){
     return "========== "+c+" ==========\r\n\r\n"+Object.keys(B[c]).sort(function(a,b){return b.length-a.length||a.localeCompare(b)}).map(function(k){
       var T=B[c][k];
-      return "Expired date: "+mon(k)+"\r\n\r\n"+Object.keys(T).sort(function(a,b){return T[a].o-T[b].o||a.localeCompare(b)}).map(function(n){return n+(n==="Yearly"?" maintenance":" yearly maintenance")+"\r\n"+T[n].L.join("\r\n")}).join("\r\n\r\n");
+      return "Expired date: "+mon(k)+"\r\n\r\n"+Object.keys(T).sort(function(a,b){return T[a].o-T[b].o||a.localeCompare(b)}).map(function(n){return n+(n==="Yearly"?" maintenance":" yearly maintenance")+"\r\n\r\n"+T[n].L.join("\r\n")}).join("\r\n\r\n");
     }).join("\r\n\r\n\r\n");
   }).join("\r\n\r\n\r\n")+"\r\n";
   saveText("Request quotation "+mon(fuAdd(fuM,-1))+".txt",t).then(function(){m.textContent=L.length+" pending customers in the file."}).catch(function(e){m.textContent="The file was not saved ("+(e&&e.code||"cancelled")+")."});
