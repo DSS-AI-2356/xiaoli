@@ -128,7 +128,7 @@ tr.rel td{background:var(--bbg)}
 tr.rel.r1 td{border-top:2px solid var(--accent)}tr.rel.r9 td{border-bottom:2px solid var(--accent)}
 @media(max-width:760px){tr.rel td,tr.rel.r1 td,tr.rel.r9 td{background:none;border:0}tr.row.rel{border-color:var(--accent);background:var(--bbg);margin-bottom:0;border-radius:0}tr.row.rel.r1{border-radius:12px 12px 0 0}tr.row.rel.r9{margin-bottom:10px;border-radius:0 0 12px 12px}tr.row.rel.r1.r9{border-radius:12px}}
 .lg{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.lg:last-child{border:0}#nlog{max-height:420px;overflow:auto}#who{max-width:280px}
-.prg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start}.prg .box{margin:0}.prr{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.prr b{white-space:nowrap}.prr small{display:block;color:var(--c);font-size:12px;margin-top:2px}.prh{margin:14px 0 0;font-size:12px;font-weight:700;color:var(--muted)}.box .prn{margin:10px 0 0}
+.ckg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-bottom:22px}.ckg .box{margin:0;display:flex;flex-direction:column;gap:6px;font-size:14px}.ckg small{color:var(--muted);font-size:12.5px}.ckg p{margin:0}.ckg .btn{margin-top:auto;align-self:flex-start}#ckb h2{font-size:17px;margin:0 0 2px}#ckb summary{cursor:pointer;margin:0 0 10px}.prg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start}.prg .box{margin:0}.prr{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.prr b{white-space:nowrap}.prr small{display:block;color:var(--c);font-size:12px;margin-top:2px}.prh{margin:14px 0 0;font-size:12px;font-weight:700;color:var(--muted)}.box .prn{margin:10px 0 0}
 .nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .nav a{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
 .nav a[aria-current]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
@@ -198,7 +198,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
   <p class="sub">Yearly maintenance customers · hover over the end date (or press Details) to see past renewals<br><span id="status">Loading…</span> <span id="nstat"></span> <button class="dt" id="edbtn" hidden>Enable editing</button> <button class="dt" id="cpbtn" hidden>Change password</button></p>
   <div id="cpbox" class="box" hidden><p>Choose a new password of at least 8 characters. The data is locked again with it, and the old password stops working for everyone.</p><form id="cpform"><input type="password" id="cp1" placeholder="New password" aria-label="New password" autocomplete="new-password"><input type="password" id="cp2" placeholder="New password again" aria-label="New password again" autocomplete="new-password"><button class="btn go" type="submit" id="cpgo">Change password</button></form><div id="cpmsg" class="gmsg" role="status"></div></div>
   <div id="edbox" class="box" hidden><p>Paste a GitHub token that can write only to DSS-AI-2356/xiaoli. It is locked with the password, and editing then works for everyone who has the password.</p><form id="edform"><input type="password" id="edtok" placeholder="GitHub token (github_pat_…)" aria-label="GitHub token" autocomplete="off"><button class="btn go" type="submit">Save token</button></form><div id="edmsg" class="gmsg" role="status"></div></div>
-  <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a><a href="#followup" id="nav-f">Follow up</a><a href="#chart" id="nav-h">Chart</a><a href="#price" id="nav-p">Price</a></nav>
+  <nav class="nav"><a href="#customers" id="nav-c">Customers</a><a href="#names" id="nav-n">Same or separate names</a><a href="#followup" id="nav-f">Follow up</a><a href="#chart" id="nav-h">Chart</a><a href="#price" id="nav-p">Price</a><a href="#check" id="nav-k" hidden>Check</a></nav>
   <section id="pg-c">
   <div class="stats" id="stats"></div>
   <div class="tools">
@@ -260,6 +260,11 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
     <div class="fr" style="margin-bottom:12px"><select class="asel" id="chy" aria-label="Year"></select><button class="btn go" type="button" id="chp" hidden>Save as PDF</button><button class="btn go" type="button" id="chs" hidden>Save as picture</button><span id="chm" class="why" role="status" style="margin:0"></span></div>
     <div id="chb" tabindex="0" aria-label="Report"></div>
   </section>
+  <section id="pg-k" hidden>
+    <p class="sub">Customers whose end date or Yearly may be wrong. Nothing is changed by itself. If the date is right, press Correct. If it is wrong, tell GJ the right date.</p>
+    <p class="sub" id="ckc" role="status"></p>
+    <div id="ckb"></div>
+  </section>
   <section id="pg-p" hidden>
     <p class="sub">Yearly maintenance prices, for reference. Prices are in RM.</p>
     <div class="prg" id="prb"></div>
@@ -285,7 +290,7 @@ body.locked>.wrap:not(#gate){display:none}body:not(.locked)>#gate{display:none}
    Both are locked with the site password (PBKDF2 + AES-GCM, gzip). key.enc.json holds the write token, locked the same way. */
 (function(){
 var REPO="DSS-AI-2356/xiaoli",API="https://api.github.com/repos/"+REPO+"/contents/",PW=null,GH=null,chain=Promise.resolve(),KC={};
-var S={maintenance:{},meta:{},notes:{},names:{},fbase:{},follow:{}},subs={},ready,done=new Promise(function(ok){ready=ok});
+var S={maintenance:{},meta:{},notes:{},names:{},fbase:{},follow:{},ck:{}},subs={},ready,done=new Promise(function(ok){ready=ok});
 function el(i){return document.getElementById(i)}
 function un(s){var b=atob(s.replace(/\s/g,"")),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 function en(a){var s="";for(var i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)}
@@ -315,7 +320,7 @@ window.claude={use:function(){return done.then(function(){return db})}};
 /* a choice on the names page: the one made last wins, whether it was made here or came with the locked data */
 function chosen(d){var g=d&&d.log;return g&&g.length?String(g[g.length-1].t||""):""}
 function newer(k,a,b){return k==="names"&&!!a&&!!b&&chosen(a)>chosen(b)}
-function overlay(o){["notes","names","follow"].forEach(function(k){Object.keys(o[k]||{}).forEach(function(i){var v=o[k][i];if(v===null)delete S[k][i];else if(!newer(k,S[k][i],v))S[k][i]=v});fire(k)})}
+function overlay(o){["notes","names","follow","ck"].forEach(function(k){Object.keys(o[k]||{}).forEach(function(i){var v=o[k][i];if(v===null)delete S[k][i];else if(!newer(k,S[k][i],v))S[k][i]=v});fire(k)})}
 function canEdit(on){window.__setWrite(on);el("edbtn").hidden=false;el("edbtn").textContent=on?"Change token":"Enable editing";if(on)el("edbox").hidden=true;el("cpbtn").hidden=!on}
 /* one commit for all files, so there is never a mix of old and new password */
 function api(m,p,b){return fetch("https://api.github.com/repos/"+REPO+"/git/"+p,{method:m,cache:"no-store",headers:{Authorization:"Bearer "+GH,Accept:"application/vnd.github+json"},body:b?JSON.stringify(b):undefined}).then(function(r){if(!r.ok)throw {code:"github "+r.status};return r.json()})}
@@ -334,7 +339,7 @@ function unlock(pw,quiet){
   el("gmsg").textContent=quiet?"":"Checking…";
   return file("data.enc.json").then(function(B){if(!B)throw {code:"load"};return open_(pw,B)}).then(function(P){
     PW=pw;try{sessionStorage.setItem("xlpw",pw)}catch(e){}
-    P.rows.forEach(function(r){S.maintenance[r.c]=r});S.meta.sync={updatedAt:P.updatedAt};S.meta.price=P.prices||null;S.notes=P.notes||{};S.names=P.names||{};S.fbase=P.fbase||{};S.follow=P.follow||{};
+    P.rows.forEach(function(r){S.maintenance[r.c]=r});S.meta.sync={updatedAt:P.updatedAt};S.meta.price=P.prices||null;S.meta.check=P.check||null;var ok=P.checkok||{};Object.keys(ok).forEach(function(i){S.ck[i]={at:ok[i]}});S.notes=P.notes||{};S.names=P.names||{};S.fbase=P.fbase||{};S.follow=P.follow||{};
     document.body.classList.remove("locked");ready();
     return file("key.enc.json").then(function(k){return k?open_(pw,k).then(function(o){GH=o.t}):null}).catch(function(){}).then(edits).then(function(f){overlay(f.o)}).catch(function(e){el("nstat").textContent="· saved changes could not be loaded"}).then(function(){canEdit(!!GH)});
   }).catch(function(e){try{sessionStorage.removeItem("xlpw")}catch(x){}el("gmsg").textContent=quiet?"":(e&&e.code==="load"?"Could not load the data. Please try again.":"Wrong password.")});
@@ -808,13 +813,42 @@ function custOpts(){
   $("cl").innerHTML=RAW.map(function(r){return '<option value="'+qa(r.n+" · "+(r.code||r.c))+'">'}).join("");
 }
 function showPage(){
-  var h=location.hash,cur=h==="#names"?"n":(h==="#followup"&&$("pg-f"))?"f":h==="#chart"?"h":h==="#price"?"p":(h==="#github"&&$("pg-g"))?"g":"c";
-  ["c","n","f","h","p","g"].forEach(function(k){
+  var h=location.hash,cur=h==="#names"?"n":(h==="#followup"&&$("pg-f"))?"f":h==="#chart"?"h":h==="#price"?"p":h==="#check"?"k":(h==="#github"&&$("pg-g"))?"g":"c";
+  ["c","n","f","h","p","k","g"].forEach(function(k){
     var pg=$("pg-"+k),nv=$("nav-"+k);if(!pg)return;
     pg.hidden=k!==cur;if(k===cur)nv.setAttribute("aria-current","page");else nv.removeAttribute("aria-current");
   });
-  hideTip();popClose();if(cur==="f")renderF();if(cur==="h")renderCh();if(cur==="p")renderPr();
+  hideTip();popClose();if(cur==="f")renderF();if(cur==="h")renderCh();if(cur==="p")renderPr();if(cur==="k")renderCk();
 }
+/* Check page: "meta/check" is the list, "meta/checkok" is what GJ marked as correct. An item leaves the list by itself when its date is changed. */
+var CK=null,CO={},ckL=false;
+function ckId(x){return x.c+"|"+x.s+"|"+x.no}
+function ckNow(x){
+  var w=RAW.filter(function(q){return q.c===x.c})[0];if(!w)return null;
+  var p=w.per||[],a=p.filter(function(t){return t.indexOf(x.s+": ")===0})[0];
+  return a?a.slice(x.s.length+2):(p.length===1&&w.items===x.s?p[0]:"");
+}
+function ckCard(x,ok){
+  function li(k,v){return v?'<small>'+k+': '+esc(v)+'</small>':''}
+  return '<div class="box"><b>'+esc(x.n)+'</b><small>'+esc(x.c)+'</small><div>'+pill(x.s)+' '+esc(x.now||"not in the list")+'</div><p>'+esc(x.why)+'</p>'+
+    li("Invoice",x.no+(x.d?" · "+x.d:""))+li("Yearly",x.yr)+li("Period on the invoice",x.pdf)+li("Paid, by the receipt number",x.paid)+
+    '<button class="btn" type="button"'+(dbr?'':' hidden')+' data-ck="'+qa(ckId(x))+'">'+(ok?"Put back":"Correct")+'</button></div>';
+}
+function renderCk(){
+  if(!$("pg-k")||$("pg-k").hidden)return;
+  if(!ckL||!RAW.length){$("ckb").innerHTML='<div class="empty">Loading…</div>';return}
+  var n=0,done=[],h=(CK&&CK.groups||[]).map(function(g){
+    var L=g.L.filter(function(x){if(ckNow(x)!==x.now)return false;if(CO[ckId(x)]){done.push(x);return false}return true});n+=L.length;
+    return L.length?'<h2>'+esc(g.t)+' ('+L.length+')</h2>'+(g.sub?'<p class="sub" style="margin:0 0 10px">'+esc(g.sub)+'</p>':'')+'<div class="ckg">'+L.map(function(x){return ckCard(x)}).join("")+'</div>':"";
+  }).join("");
+  $("ckc").textContent=n+" to check"+(done.length?", "+done.length+" marked correct":"");
+  $("ckb").innerHTML=(h||'<div class="empty">Nothing to check.</div>')+(done.length?'<details><summary>Marked correct ('+done.length+')</summary><div class="ckg">'+done.map(function(x){return ckCard(x,true)}).join("")+'</div></details>':'');
+}
+$("ckb").addEventListener("click",function(e){
+  var b=e.target.closest("[data-ck]");if(!b||!dbr)return;
+  var k=b.dataset.ck,o=Object.assign({},CO);if(o[k])delete o[k];else o[k]=new Date().toISOString();
+  var p=dbr.doc("ck/"+k);(o[k]?p.set({at:o[k]}):p.delete()).catch(function(e){$("ckc").textContent="Could not save ("+(e&&e.code||"error")+")"});
+});
 /* Price page: "meta/price" holds the lists. They are never written in this file, because the GitHub copy of the page is public. */
 var PR=null,prLoaded=false;
 function renderPr(){
@@ -1254,7 +1288,7 @@ function fmtTime(iso){var d=new Date(iso);if(isNaN(d))return "";return d.getDate
 try{
   window.claude.use("db").then(function(db){
     if(!db){setStatus("Please sign in to Claude to see this page.");return}
-    window.__setWrite=function(on){dbr=on?db:null;draw();renderNames()};dbr=null;render();fuStart(db);
+    window.__setWrite=function(on){dbr=on?db:null;draw();renderNames();renderCk()};dbr=null;render();fuStart(db);
     var tm=setTimeout(function(){if(!loaded)setStatus("Could not load the data. Please reload the page.")},10000);
     db.collection("maintenance").onSnapshot(function(snap){
       loaded=true;clearTimeout(tm);
@@ -1265,8 +1299,10 @@ try{
       arr.sort(function(x,y){return String(x.n).localeCompare(String(y.n))});
       RAW=JSON.parse(JSON.stringify(arr).replace(/\bSQL App\b/g,"E-LEAVE")); /* GJ's name for the e-Leave app */
       if(!synced)setStatus(RAW.length?"":"No data yet · waiting for the opening Excel");
-      if(editing()){pend=true}else{draw()}
+      if(editing()){pend=true}else{draw()}renderCk();
     },function(e){loaded=true;clearTimeout(tm);setStatus("Data unavailable ("+(e&&e.code||"error")+")")});
+    db.doc("meta/check").onSnapshot(function(sn){CK=sn&&sn.exists?sn.data():null;ckL=true;$("nav-k").hidden=!CK;renderCk()});
+    db.collection("ck").onSnapshot(function(s){CO={};s.docs.forEach(function(d){CO[d.id]=d.data().at||"1"});renderCk()});
     db.doc("meta/price").onSnapshot(function(sn){PR=sn&&sn.exists?sn.data():null;prLoaded=true;renderPr()},function(){});
     db.doc("meta/sync").onSnapshot(function(sn){
       var d=sn&&sn.exists?sn.data():null;
