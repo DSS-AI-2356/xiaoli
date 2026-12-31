@@ -369,7 +369,7 @@ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").repl
 function qa(v){return esc(v).replace(/"/g,"&quot;")}
 function p2(n){return ("0"+n).slice(-2)}
 /* each product has its own colour */
-function pcls(n){return ({"AutoCount":"p-ac","SQL Accounting":"p-sa","SQL Payroll":"p-sp","FingerTec":"p-ft","SQL App":"p-ap","SQL e-TMS":"p-ap"})[n]||(/^ServerLink/.test(n)?"p-sl":"p-0")}
+function pcls(n){return ({"AutoCount":"p-ac","SQL Accounting":"p-sa","SQL Payroll":"p-sp","FingerTec":"p-ft","E-LEAVE":"p-ap","SQL e-TMS":"p-ap"})[n]||(/^ServerLink/.test(n)?"p-sl":"p-0")}
 function pill(n){return '<span class="pn '+pcls(n)+'">'+esc(n)+'</span>'}
 function feeHtml(r){if(r.g==="N")return"";var f=r.fees;
  if(!f||!f.length)return "";
@@ -1258,7 +1258,7 @@ try{
       snap.docs.forEach(function(d){var x=d.data();if(!x.rows&&x.c)by[x.c]=x});
       arr=Object.keys(by).map(function(k){return by[k]});
       arr.sort(function(x,y){return String(x.n).localeCompare(String(y.n))});
-      RAW=arr;
+      RAW=JSON.parse(JSON.stringify(arr).replace(/\bSQL App\b/g,"E-LEAVE")); /* GJ's name for the e-Leave app */
       if(!synced)setStatus(RAW.length?"":"No data yet · waiting for the opening Excel");
       if(editing()){pend=true}else{draw()}
     },function(e){loaded=true;clearTimeout(tm);setStatus("Data unavailable ("+(e&&e.code||"error")+")")});
