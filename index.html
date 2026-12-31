@@ -67,7 +67,7 @@ th:nth-child(1){width:78px}
 th:nth-child(3){width:12%}
 th:nth-child(4){width:15%}
 .vl{margin-top:5px;font-size:11.5px;color:var(--muted)}.vl summary{cursor:pointer;color:var(--accent);padding:2px 0}.vl div{margin-top:3px;overflow-wrap:anywhere}
-.vf{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px}.vf .nin{color:var(--text);margin-top:1px}.vf.un{color:var(--c)}
+.vf{display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px}.vf .nin{color:var(--text);margin-top:1px;padding:3px 8px}.vf.un{color:var(--c)}
 th:nth-child(5){width:20%}
 @media(max-width:760px){
 .wrap{padding:12px 10px 28px}
@@ -91,6 +91,11 @@ td.cr{grid-column:1/-1}
 td.ce{grid-column:1/-1}
 .gsel{width:100%;font-size:14px;padding:4px 0}
 .nin,.nin.rm{min-width:0;font-size:16px}
+/* phone: slim boxes; several versions take one line each, the system name in front of its box */
+tr.row .nin{padding:2px 8px;line-height:1.5}
+.vf{display:flex;align-items:center;gap:6px;margin-bottom:4px}.vf .nin{flex:1;margin:0}.vf .pn{margin:0;flex:none}
+tr.row:has(td.cv .vf) td.ca,tr.row:has(td.cv .vf) td.cv{grid-column:1/-1}
+tr.row:has(td.cv .vf) td.ca{display:flex;align-items:center;gap:8px}tr.row:has(td.cv .vf) td.ca::before{margin:0}
 tr.detail{display:block;margin:-4px 0 10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
 tr.detail td{display:block;border:0;padding:0;background:none}
 tr.detail td:first-child{display:none}
